@@ -1,0 +1,90 @@
+// Leest een agenda in iCalendar-vorm (.ics, zoals Apple/iCloud die deelt) en geeft de afspraken
+// binnen een periode terug, inclusief herhalingen. Pure functies, los te testen.
+const pad = (n) => String(n).padStart(2, '0')
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const tekst = (s) => String(s || '').replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').trim()
+const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36) }
+const DAG = { SU: 0, MO: 1, TU: 2, WE: 3, TH: 4, FR: 5, SA: 6 }
+
+// "20261214", "20261214T093000" (tijd zoals in de agenda) of "20261214T083000Z" (UTC)
+const leesTijd = (w) => {
+  const m = String(w || '').trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/)
+  if (!m) return null
+  const [, y, mo, d, h, mi, , z] = m
+  if (h == null) return { d: new Date(+y, mo - 1, +d), heleDag: true }
+  return { d: z ? new Date(Date.UTC(+y, mo - 1, +d, +h, +mi)) : new Date(+y, mo - 1, +d, +h, +mi), heleDag: false }
+}
+
+export function leesIcs(bron) {
+  const regels = String(bron || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
+  const uit = []
+  let e = null
+  for (const r of regels) {
+    if (r === 'BEGIN:VEVENT') { e = { exdate: [] }; continue }
+    if (r === 'END:VEVENT') { if (e?.start && e.uid) uit.push(e); e = null; continue }
+    if (!e) continue
+    const i = r.indexOf(':')
+    if (i < 0) continue
+    const naam = r.slice(0, i).split(';')[0].toUpperCase(), w = r.slice(i + 1)
+    if (naam === 'UID') e.uid = w.trim()
+    else if (naam === 'SUMMARY') e.titel = tekst(w)
+    else if (naam === 'DTSTART') e.start = leesTijd(w)
+    else if (naam === 'RRULE') e.rrule = Object.fromEntries(w.split(';').map((p) => p.split('=')))
+    else if (naam === 'EXDATE') for (const x of w.split(',')) { const t = leesTijd(x); if (t) e.exdate.push(iso(t.d)) }
+    else if (naam === 'RECURRENCE-ID') e.vervangt = leesTijd(w)
+    else if (naam === 'STATUS') e.status = w.trim().toUpperCase()
+  }
+  return uit
+}
+
+// Alle data waarop een afspraak valt binnen [van, tot] (ISO-datums).
+function data(e, van, tot) {
+  const start = e.start.d, uit = []
+  const voeg = (d) => { const s = iso(d); if (s >= van && s <= tot && !e.exdate.includes(s)) uit.push(s) }
+  const r = e.rrule
+  if (!r || !r.FREQ) { voeg(start); return uit }
+  const stap = Math.max(1, parseInt(r.INTERVAL, 10) || 1)
+  const max = r.COUNT ? parseInt(r.COUNT, 10) : Infinity
+  const tm = r.UNTIL ? iso(leesTijd(r.UNTIL)?.d || new Date(8640000000000000)) : '9999'
+  const eind = tot < tm ? tot : tm
+  let n = 0
+  const neem = (d) => { if (d < start) return true; if (iso(d) > eind || n >= max) return false; n++; voeg(d); return true }
+  if (r.FREQ === 'WEEKLY') {
+    const dagen = (r.BYDAY ? r.BYDAY.split(',').map((x) => DAG[x.slice(-2)]).filter((x) => x != null) : [start.getDay()]).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7))
+    const week = new Date(start.getFullYear(), start.getMonth(), start.getDate() - ((start.getDay() + 6) % 7)) // maandag
+    for (let w = 0; w < 3000; w++) {
+      for (const dg of dagen) {
+        const d = new Date(week.getFullYear(), week.getMonth(), week.getDate() + w * 7 * stap + ((dg + 6) % 7), start.getHours(), start.getMinutes())
+        if (!neem(d)) return uit
+      }
+    }
+  } else {
+    for (let i = 0; i < 6000; i++) {
+      let d
+      if (r.FREQ === 'DAILY') d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i * stap, start.getHours(), start.getMinutes())
+      else if (r.FREQ === 'MONTHLY') { d = new Date(start.getFullYear(), start.getMonth() + i * stap, start.getDate(), start.getHours(), start.getMinutes()); if (d.getDate() !== start.getDate()) continue }
+      else if (r.FREQ === 'YEARLY') { d = new Date(start.getFullYear() + i * stap, start.getMonth(), start.getDate(), start.getHours(), start.getMinutes()); if (d.getMonth() !== start.getMonth()) continue }
+      else { voeg(start); break }
+      if (!neem(d)) break
+    }
+  }
+  return uit
+}
+
+// Afspraken als regels voor Levi HQ: [{ id, titel, datum, tijd }]
+export function agendaItems(bron, van, tot) {
+  const alle = leesIcs(bron).filter((e) => e.status !== 'CANCELLED')
+  // Een aangepaste losse keer van een herhaling vervangt die keer in de reeks.
+  const vervangen = new Map()
+  for (const e of alle) if (e.vervangt) vervangen.set(e.uid, [...(vervangen.get(e.uid) || []), iso(e.vervangt.d)])
+  const uit = new Map()
+  for (const e of alle) {
+    const tijd = e.start.heleDag ? '' : `${pad(e.start.d.getHours())}:${pad(e.start.d.getMinutes())}`
+    const dagen = e.vervangt ? data({ ...e, rrule: null }, van, tot) : data(e, van, tot).filter((d) => !(vervangen.get(e.uid) || []).includes(d))
+    for (const datum of dagen) {
+      const id = `ical-${hash(e.uid)}-${datum}`
+      uit.set(id, { id, titel: e.titel || 'Afspraak', datum, tijd })
+    }
+  }
+  return [...uit.values()].sort((a, b) => (a.datum + a.tijd).localeCompare(b.datum + b.tijd))
+}

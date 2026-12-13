@@ -165,6 +165,21 @@ export function StoreProvider({ children }) {
     verplaats(vanLijst, id, naarLijst, item) {
       muteer((s) => ({ ...s, [vanLijst]: s[vanLijst].filter((x) => x.id !== id), [naarLijst]: [...s[naarLijst], { id: uid(naarLijst[0]), ...item }] }))
     },
+    // Afspraken uit een gekoppelde agenda: de set wordt vervangen, afvinken blijft bewaard.
+    zetAgenda(items) {
+      muteer((s) => {
+        const oud = s.afspraken.filter((a) => a.bron === 'agenda')
+        const was = new Map(oud.map((a) => [a.id, a]))
+        let anders = oud.length !== items.length
+        const nieuw = items.map((it) => {
+          const o = was.get(it.id)
+          if (o && o.titel === it.titel && o.datum === it.datum && (o.tijd || '') === it.tijd) return o
+          anders = true
+          return { id: it.id, titel: it.titel, categorie: 'privé', datum: it.datum, tijd: it.tijd, klaar: !!o?.klaar, bron: 'agenda' }
+        })
+        return anders ? { ...s, afspraken: [...s.afspraken.filter((a) => a.bron !== 'agenda'), ...nieuw] } : s
+      })
+    },
     importeer(obj) {
       const d = normaliseer(obj)
       if (!d) return false

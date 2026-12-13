@@ -9,6 +9,7 @@ import { useStore } from './lib/store.jsx'
 import Boot from './components/Boot.jsx'
 import Command from './components/Command.jsx'
 import Update from './components/Update.jsx'
+import AgendaSheet from './components/AgendaSheet.jsx'
 import Hud, { Vlek } from './components/Hud.jsx'
 import AiPage from './pages/AiPage.jsx'
 import Obsidian from './pages/Obsidian.jsx'
@@ -39,6 +40,7 @@ export default function App() {
   const [cmd, setCmd] = useState(false)
   const [cloudOpen, setCloudOpen] = useState(false)
   const [bewerk, setBewerk] = useState(null)
+  const [agendaOpen, setAgendaOpen] = useState(false)
   const { cloud } = useStore()
   const [aiOoit, setAiOoit] = useState(false)
   const [prompt, setPrompt] = useState(null)
@@ -72,6 +74,8 @@ export default function App() {
   const nieuw = useCallback(() => { setBewerk(null); setAdd(true) }, [])
   const sluitAdd = useCallback(() => setAdd(false), [])
   const sluitCloud = useCallback(() => setCloudOpen(false), [])
+  const sluitAgenda = useCallback(() => setAgendaOpen(false), [])
+  const openAgenda = useCallback(() => { setDataOpen(false); setAgendaOpen(true) }, [])
   const openCloud = useCallback(() => { setDataOpen(false); setCloudOpen(true) }, [])
   const sluitData = useCallback(() => setDataOpen(false), [])
   const sluitCmd = useCallback(() => setCmd(false), [])
@@ -168,7 +172,8 @@ export default function App() {
       </nav>
 
       <QuickAdd open={add} onClose={sluitAdd} defaultCat={cat} bewerk={bewerk} />
-      <DataSheet open={dataOpen} onClose={sluitData} openCloud={openCloud} />
+      <DataSheet open={dataOpen} onClose={sluitData} openCloud={openCloud} openAgenda={openAgenda} />
+      <AgendaSheet open={agendaOpen} onClose={sluitAgenda} />
       <CloudSheet open={cloudOpen} onClose={sluitCloud} />
       <Update />
       <Command open={cmd} onClose={sluitCmd} stuurAi={stuurAi} paginas={ALLES} nieuw={nieuw} />

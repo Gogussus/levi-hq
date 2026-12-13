@@ -16,6 +16,9 @@ contextBridge.exposeInMainWorld('hq', {
   autostartGet: call('autostart:get'),
   autostartSet: call('autostart:set'),
   fullscreen: call('fullscreen'),
+  agendaGet: call('agenda:get'),
+  agendaSet: call('agenda:set'),
+  agendaHaal: call('agenda:haal'),
   // Bedieningscentrum
   apps: call('pc:apps'),
   mappen: call('pc:mappen'),

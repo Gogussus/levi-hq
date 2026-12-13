@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Cloud, Download, Maximize, Power, RefreshCw, RotateCcw, Upload } from 'lucide-react'
+import { CalendarDays, Cloud, Download, Maximize, Power, RefreshCw, RotateCcw, Upload } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { Modal } from './ui.jsx'
 import { cloudLabel } from './CloudSheet.jsx'
 
-export default function DataSheet({ open, onClose, openCloud }) {
+export default function DataSheet({ open, onClose, openCloud, openAgenda }) {
   const { data, today, actions, cloud } = useStore()
   const file = useRef(null)
   const [msg, setMsg] = useState('')
@@ -55,6 +55,7 @@ export default function DataSheet({ open, onClose, openCloud }) {
           {aantal} regels, {data.projecten.length} projecten. {cloud.email ? 'Bewaard op dit apparaat en in je cloud.' : 'Bewaard op dit apparaat. Koppel de cloud om al je apparaten gelijk te houden.'}
         </p>
         <button className={knop} onClick={openCloud}><Cloud size={16} /> Cloud <span className={`ml-auto text-xs ${cloud.email && cloud.status !== 'fout' ? 'text-white' : 'text-dim'}`}>{cloudLabel(cloud)}</span></button>
+        <button className={knop} onClick={openAgenda}><CalendarDays size={16} /> Agenda koppelen</button>
         <button className={knop} onClick={exporteer}><Download size={16} /> Exporteren als JSON</button>
         <button className={knop} onClick={() => file.current.click()}><Upload size={16} /> Importeren uit JSON</button>
         <input ref={file} type="file" accept="application/json,.json" onChange={importeer} className="hidden" />

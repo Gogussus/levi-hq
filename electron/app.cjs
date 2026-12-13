@@ -372,6 +372,31 @@ ipcMain.handle('vault:app', () => {
   return true
 })
 
+// ── Agenda: deellinks (iCloud/webcal) ophalen. De links blijven alleen op deze computer staan. ──
+const agendaUrl = (u) => {
+  const s = String(u || '').trim().replace(/^webcal:\/\//i, 'https://')
+  return /^https:\/\/[^\s]+$/i.test(s) || /^http:\/\/127\.0\.0\.1(:\d+)?\//.test(s) ? s : null
+}
+ipcMain.handle('agenda:get', () => (Array.isArray(cfg().agenda) ? cfg().agenda : []))
+ipcMain.handle('agenda:set', (_, links) => {
+  const lijst = [...new Set((Array.isArray(links) ? links : []).map(agendaUrl).filter(Boolean))].slice(0, 10)
+  cfgSet({ agenda: lijst })
+  return lijst
+})
+ipcMain.handle('agenda:haal', async () => {
+  const uit = []
+  for (const url of (Array.isArray(cfg().agenda) ? cfg().agenda : [])) {
+    try {
+      const r = await net.fetch(url, { cache: 'no-store' })
+      if (!r.ok) throw new Error('status ' + r.status)
+      const tekst = await r.text()
+      if (!tekst.includes('BEGIN:VCALENDAR')) throw new Error('geen agenda')
+      uit.push({ ok: true, tekst: tekst.slice(0, 8 * 1024 * 1024) })
+    } catch (e) { uit.push({ ok: false, fout: String(e.message || e) }) }
+  }
+  return uit
+})
+
 // ── App-gedrag ──────────────────────────────────────────────────────
 // Starten met de computer werkt alleen voor de geïnstalleerde app; dan start hij stil in het systeemvak.
 ipcMain.handle('autostart:get', () => ({ kan: app.isPackaged, aan: app.isPackaged && app.getLoginItemSettings({ args: ['--verborgen'] }).openAtLogin }))

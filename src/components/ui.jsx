@@ -109,7 +109,7 @@ export function ItemRow({ it, showCat = false }) {
         </span>
         {(showCat || it.soort === 'betaling') && (
           <span className="mt-0.5 block text-[10px] font-normal uppercase tracking-widest text-dim no-underline [text-shadow:none]">
-            {it.soort === 'betaling' ? `betaling${it.herhaling && it.herhaling !== 'geen' ? ' · ' + it.herhaling : ''}` : it.soort === 'afspraak' ? `afspraak · ${it.categorie}` : it.categorie}
+            {it.soort === 'betaling' ? `betaling${it.herhaling && it.herhaling !== 'geen' ? ' · ' + it.herhaling : ''}` : it.soort === 'afspraak' ? (it.bron === 'agenda' ? 'agenda' : `afspraak · ${it.categorie}`) : it.categorie}
           </span>
         )}
       </button>

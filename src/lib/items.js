@@ -9,7 +9,7 @@ export const vanBetaling = (b) => ({
 })
 export const vanAfspraak = (a) => ({
   soort: 'afspraak', lijst: 'afspraken', key: 'a:' + a.id, id: a.id, titel: a.titel,
-  datum: a.datum || null, klaar: !!a.klaar, categorie: a.categorie, tijd: a.tijd || '', voorbeeld: !!a.voorbeeld,
+  datum: a.datum || null, klaar: !!a.klaar, categorie: a.categorie, tijd: a.tijd || '', voorbeeld: !!a.voorbeeld, bron: a.bron || null,
 })
 
 export const alles = (data) => [
