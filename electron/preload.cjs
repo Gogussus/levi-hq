@@ -13,4 +13,8 @@ contextBridge.exposeInMainWorld('hq', {
   autostartGet: call('autostart:get'),
   autostartSet: call('autostart:set'),
   fullscreen: call('fullscreen'),
+  updateStatus: call('update:status'),
+  updateZoek: call('update:zoek'),
+  updateHerstart: call('update:herstart'),
+  onUpdate: (fn) => ipcRenderer.on('update:status', (_, s) => fn(s)),
 })

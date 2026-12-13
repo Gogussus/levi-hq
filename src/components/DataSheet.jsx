@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Eraser, Maximize, Power, RotateCcw, Upload } from 'lucide-react'
+import { Download, Eraser, Maximize, Power, RefreshCw, RotateCcw, Upload } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { Modal } from './ui.jsx'
 
@@ -70,6 +70,9 @@ export default function DataSheet({ open, onClose }) {
               <Power size={16} /> Starten met de computer <span className={`ml-auto text-xs ${auto ? 'glow-text' : 'text-dim'}`}>{auto ? 'AAN' : 'UIT'}</span>
             </button>
             <button className={knop} onClick={() => hq.fullscreen()}><Maximize size={16} /> Volledig scherm <span className="ml-auto text-xs text-dim">F11</span></button>
+            <button className={knop} onClick={async () => { setMsg('Zoeken naar update…'); const u = await hq.updateZoek(); setMsg(u.fout ? 'Update mislukt: ' + u.fout : u.klaar ? 'Update klaar. Herstart om hem te gebruiken.' : 'Je hebt de nieuwste versie.') }}>
+              <RefreshCw size={16} /> Zoek update
+            </button>
             <p className="px-1 text-[11px] text-dim">Ctrl+Shift+Spatie haalt Levi HQ overal naar voren.</p>
           </>
         )}

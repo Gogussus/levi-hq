@@ -1,225 +1,97 @@
-// Levi HQ als desktop-app: laadt de gebouwde app uit dist/ in een eigen venster.
-const { app, BrowserWindow, Menu, shell, nativeTheme, ipcMain, dialog, globalShortcut, session } = require('electron')
-const os = require('os')
+// Opstarter van Levi HQ. Kiest de nieuwste bundel (ingebouwd of bijgewerkt) en start die.
+// Updates: bij het opstarten wordt update.json van de site vergeleken; alleen gewijzigde
+// bestanden worden gedownload, gecontroleerd op sha256 en bij de volgende start gebruikt.
+const { app, protocol, net, ipcMain } = require('electron')
 const path = require('path')
 const fs = require('fs')
+const crypto = require('crypto')
 
-if (!app.requestSingleInstanceLock()) app.quit()
+const BASE = process.env.LEVI_UPDATE_BASE || 'https://gogussus.github.io/levi-hq/'
+const builtinRoot = path.join(__dirname, '..')
+const bundels = () => path.join(app.getPath('userData'), 'bundels')
+const leesJson = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')) } catch { return null } }
+const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex')
 
-let win = null
-const stateFile = () => path.join(app.getPath('userData'), 'venster.json')
-const leesState = () => {
-  try { return JSON.parse(fs.readFileSync(stateFile(), 'utf8')) } catch { return {} }
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
+
+function kiesBundel() {
+  const ingebouwd = { root: builtinRoot, manifest: leesJson(path.join(builtinRoot, 'dist/update.json')) || { built: 0, files: [] } }
+  const wijzer = leesJson(path.join(bundels(), 'actief.json'))
+  if (wijzer?.map) {
+    const root = path.join(bundels(), String(wijzer.map))
+    const manifest = leesJson(path.join(root, 'dist/update.json'))
+    if (manifest && manifest.built > ingebouwd.manifest.built && fs.existsSync(path.join(root, 'electron/app.cjs'))) return { root, manifest }
+  }
+  return ingebouwd
 }
-const bewaarState = () => {
-  if (!win || win.isDestroyed()) return
+
+let actief = kiesBundel()
+let status = { versie: actief.manifest.built, klaar: null, bezig: false, fout: null }
+let haalVenster = () => null
+const meld = () => haalVenster()?.webContents.send('update:status', status)
+
+async function zoekUpdate() {
+  if (status.bezig) return status
+  status = { ...status, bezig: true, fout: null }; meld()
   try {
-    fs.writeFileSync(stateFile(), JSON.stringify({ ...win.getNormalBounds(), max: win.isMaximized() }))
-  } catch {}
+    const r = await net.fetch(`${BASE}update.json?t=${Date.now()}`, { cache: 'no-store' })
+    if (!r.ok) throw new Error('update.json ' + r.status)
+    const m = await r.json()
+    if (!(m.built > actief.manifest.built) || m.built === status.klaar) { status = { ...status, bezig: false }; meld(); return status }
+    const doel = path.join(bundels(), String(m.built))
+    fs.rmSync(doel, { recursive: true, force: true })
+    let gehaald = 0
+    for (const f of m.files) {
+      const abs = path.resolve(doel, f.path)
+      if (!abs.startsWith(doel + path.sep) || !/^[\w./-]+$/.test(f.path) || !/^[\w./-]+$/.test(f.url)) throw new Error('ongeldig pad')
+      fs.mkdirSync(path.dirname(abs), { recursive: true })
+      let buf = null
+      try { const lokaal = fs.readFileSync(path.join(actief.root, f.path)); if (sha(lokaal) === f.sha256) buf = lokaal } catch {}
+      if (!buf) {
+        const d = await net.fetch(BASE + f.url, { cache: 'no-store' })
+        if (!d.ok) throw new Error(f.url + ' ' + d.status)
+        buf = Buffer.from(await d.arrayBuffer())
+        if (sha(buf) !== f.sha256) throw new Error('controle mislukt: ' + f.path)
+        gehaald += buf.length
+      }
+      fs.writeFileSync(abs, buf)
+    }
+    fs.writeFileSync(path.join(doel, 'dist/update.json'), JSON.stringify(m))
+    fs.writeFileSync(path.join(bundels(), 'actief.json'), JSON.stringify({ map: String(m.built) }))
+    // Oude bundels opruimen (behalve de draaiende en de nieuwe).
+    for (const d of fs.readdirSync(bundels(), { withFileTypes: true })) {
+      const p = path.join(bundels(), d.name)
+      if (d.isDirectory() && p !== doel && p !== actief.root) fs.rmSync(p, { recursive: true, force: true })
+    }
+    status = { ...status, bezig: false, klaar: m.built, kb: Math.round(gehaald / 1024) }
+  } catch (e) {
+    status = { ...status, bezig: false, fout: String(e.message || e) }
+  }
+  meld()
+  return status
 }
 
-function maakVenster() {
-  nativeTheme.themeSource = 'dark' // donkere titelbalk
-  const s = leesState()
-  win = new BrowserWindow({
-    width: s.width || 1440,
-    height: s.height || 900,
-    x: s.x,
-    y: s.y,
-    minWidth: 380,
-    minHeight: 600,
-    backgroundColor: '#050505',
-    title: 'Levi HQ',
-    icon: path.join(__dirname, '../build/icon.png'),
-    show: false,
-    autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, webviewTag: true },
-  })
-  if (s.max) win.maximize()
-  win.once('ready-to-show', () => win.show())
-  win.on('close', bewaarState)
-  win.on('page-title-updated', (e) => e.preventDefault())
+ipcMain.handle('update:status', () => status)
+ipcMain.handle('update:zoek', () => zoekUpdate())
+ipcMain.handle('update:herstart', () => { app.relaunch(); app.exit(0) })
 
-  // Links naar buiten openen in de gewone browser, niet in de app.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/.test(url)) shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  win.webContents.on('will-navigate', (e, url) => {
-    if (!url.startsWith('file:')) { e.preventDefault(); if (/^(https?|obsidian):/.test(url)) shell.openExternal(url) }
-  })
-
-  win.loadFile(path.join(__dirname, '../dist/index.html'))
-
-  // Alleen voor de automatische test: loop de schermen langs, maak schermafbeeldingen en sluit af.
-  if (process.env.LEVI_SHOT) {
-    if (process.env.LEVI_TEST_VAULT) cfgSet({ vault: process.env.LEVI_TEST_VAULT })
-    const js = (c) => win.webContents.executeJavaScript(c)
-    const wacht = (ms) => new Promise((r) => setTimeout(r, ms))
-    const foto = async (naam) => fs.writeFileSync(`${process.env.LEVI_SHOT}-${naam}.png`, (await win.webContents.capturePage()).toPNG())
-    win.webContents.once('did-finish-load', async () => {
-      try {
-        await wacht(3000)
-        console.log('APP home', await js(`JSON.stringify({ h1: document.querySelector('h1')?.innerText, sys: !!document.querySelector('[aria-label=Systeemstatus]'), nav: [...document.querySelectorAll('aside nav a')].map(a => a.innerText.trim()), vb: document.body.innerText.includes('VB') })`))
-        await foto('home')
-        console.log('APP hq', await js(`(async () => JSON.stringify({ sys: await hq.sys(), vang: await hq.vaultCapture({ tekst: 'Test uit Levi HQ', taak: true }), scan: await hq.vaultScan().then(d => d && ({ aantal: d.aantal, taken: d.taken.map(t => t.tekst) })) }))()`))
-        await js(`location.hash = '#/obsidian'`); await wacht(1200)
-        await js(`document.querySelector('[role=checkbox]')?.click()`); await wacht(800)
-        console.log('APP obsidian', await js(`JSON.stringify({ open: document.querySelectorAll('[role=checkbox]').length })`))
-        await foto('obsidian')
-        await js(`location.hash = '#/ai'`); await wacht(4000)
-        console.log('APP ai', await js(`JSON.stringify({ views: document.querySelectorAll('webview').length, url: document.querySelector('webview')?.getURL?.() })`))
-        await foto('ai')
-      } catch (e) { console.log('APP fout', e.message) }
-      app.quit()
-    })
-  }
+const ctx = {
+  builtinRoot,
+  get root() { return actief.root },
+  klaar(fn) {
+    haalVenster = fn
+    setTimeout(zoekUpdate, 4000)
+    setInterval(zoekUpdate, 30 * 60 * 1000)
+  },
 }
 
-// Sneltoetsen zonder zichtbare menubalk.
-Menu.setApplicationMenu(Menu.buildFromTemplate([
-  { label: 'Levi HQ', submenu: [
-    { label: 'Vernieuwen', accelerator: 'CmdOrCtrl+R', click: () => win?.webContents.reload() },
-    { label: 'Volledig scherm', accelerator: 'F11', click: () => win?.setFullScreen(!win.isFullScreen()) },
-    { label: 'Groter', accelerator: 'CmdOrCtrl+=', click: () => win?.webContents.setZoomLevel(win.webContents.getZoomLevel() + 0.5) },
-    { label: 'Kleiner', accelerator: 'CmdOrCtrl+-', click: () => win?.webContents.setZoomLevel(win.webContents.getZoomLevel() - 0.5) },
-    { label: 'Normale grootte', accelerator: 'CmdOrCtrl+0', click: () => win?.webContents.setZoomLevel(0) },
-    { type: 'separator' },
-    { label: 'Afsluiten', role: 'quit' },
-  ] },
-]))
-
-// ── Instellingen ────────────────────────────────────────────────────
-const cfgFile = () => path.join(app.getPath('userData'), 'config.json')
-const cfg = () => { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')) } catch { return {} } }
-const cfgSet = (o) => { try { fs.writeFileSync(cfgFile(), JSON.stringify({ ...cfg(), ...o })) } catch {} }
-
-// ── Systeem ─────────────────────────────────────────────────────────
-let vorigeCpu = null
-const cpuTik = () => os.cpus().reduce((a, c) => { const t = c.times; a.idle += t.idle; a.tot += t.user + t.nice + t.sys + t.idle + t.irq; return a }, { idle: 0, tot: 0 })
-ipcMain.handle('sys', () => {
-  const nu = cpuTik(), v = vorigeCpu || nu
-  vorigeCpu = nu
-  const dt = nu.tot - v.tot
-  return {
-    cpu: dt > 0 ? Math.round(100 * (1 - (nu.idle - v.idle) / dt)) : 0,
-    mem: Math.round(100 * (1 - os.freemem() / os.totalmem())),
-    memGb: Math.round(os.totalmem() / 1073741824),
-    kernen: os.cpus().length,
-    host: os.hostname(),
-    uptime: os.uptime(),
-  }
-})
-
-// ── Obsidian-kluis: alleen lezen/schrijven binnen de gekozen map ────
-const binnenKluis = (pad) => {
-  const kluis = cfg().vault
-  if (!kluis || typeof pad !== 'string') return null
-  const abs = path.resolve(kluis, pad)
-  return abs === kluis || abs.startsWith(kluis + path.sep) ? abs : null
+try {
+  require(path.join(actief.root, 'electron/app.cjs'))(ctx)
+} catch (e) {
+  // Bijgewerkte bundel start niet: terug naar de ingebouwde versie.
+  if (actief.root === builtinRoot) throw e
+  try { fs.rmSync(path.join(bundels(), 'actief.json'), { force: true }) } catch {}
+  actief = { root: builtinRoot, manifest: leesJson(path.join(builtinRoot, 'dist/update.json')) || { built: 0, files: [] } }
+  status = { versie: actief.manifest.built, klaar: null, bezig: false, fout: 'update teruggedraaid' }
+  require(path.join(builtinRoot, 'electron/app.cjs'))(ctx)
 }
-const loop = (dir, uit, diepte = 0) => {
-  if (diepte > 8 || uit.length >= 4000) return
-  let items = []
-  try { items = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
-  for (const it of items) {
-    if (it.name.startsWith('.') || it.name === 'node_modules') continue
-    const p = path.join(dir, it.name)
-    if (it.isDirectory()) loop(p, uit, diepte + 1)
-    else if (it.name.toLowerCase().endsWith('.md')) uit.push(p)
-  }
-}
-ipcMain.handle('vault:get', () => cfg().vault || null)
-ipcMain.handle('vault:pick', async () => {
-  const r = await dialog.showOpenDialog(win, { title: 'Kies je Obsidian-kluis', properties: ['openDirectory'] })
-  if (r.canceled || !r.filePaths[0]) return cfg().vault || null
-  cfgSet({ vault: r.filePaths[0] })
-  return r.filePaths[0]
-})
-ipcMain.handle('vault:scan', () => {
-  const kluis = cfg().vault
-  if (!kluis) return null
-  const files = []
-  loop(kluis, files)
-  const met = files.map((p) => { try { return { p, m: fs.statSync(p).mtimeMs } } catch { return null } }).filter(Boolean).sort((a, b) => b.m - a.m)
-  const taken = []
-  for (const f of met.slice(0, 400)) {
-    if (taken.length >= 200) break
-    let tekst = ''
-    try { tekst = fs.readFileSync(f.p, 'utf8') } catch { continue }
-    if (!tekst.includes('- [ ]')) continue
-    tekst.split(/\r?\n/).forEach((regel, i) => {
-      const m = regel.match(/^\s*[-*] \[ \] (.+)$/)
-      if (m && taken.length < 200) taken.push({ pad: path.relative(kluis, f.p), regel: i, tekst: m[1].trim(), noot: path.basename(f.p, '.md') })
-    })
-  }
-  return {
-    kluis: path.basename(kluis), aantal: files.length, taken,
-    notities: met.slice(0, 24).map((f) => ({ pad: path.relative(kluis, f.p), naam: path.basename(f.p, '.md'), map: path.relative(kluis, path.dirname(f.p)), m: f.m })),
-  }
-})
-ipcMain.handle('vault:toggle', (_, t) => {
-  const abs = binnenKluis(t?.pad)
-  if (!abs) return false
-  try {
-    const eol = fs.readFileSync(abs, 'utf8').includes('\r\n') ? '\r\n' : '\n'
-    const regels = fs.readFileSync(abs, 'utf8').split(/\r?\n/)
-    const r = regels[t.regel]
-    if (r == null || !r.includes('[ ]') || !r.includes(t.tekst)) return false
-    regels[t.regel] = r.replace('[ ]', '[x]')
-    fs.writeFileSync(abs, regels.join(eol))
-    return true
-  } catch { return false }
-})
-ipcMain.handle('vault:capture', (_, { tekst, taak }) => {
-  const abs = binnenKluis('Inbox.md')
-  if (!abs || typeof tekst !== 'string' || !tekst.trim()) return false
-  try {
-    const d = new Date(), stempel = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-    const oud = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : '# Inbox\n'
-    fs.writeFileSync(abs, oud.replace(/\s*$/, '\n') + (taak ? `- [ ] ${tekst.trim()} (${stempel})\n` : `- ${tekst.trim()} (${stempel})\n`))
-    return true
-  } catch { return false }
-})
-ipcMain.handle('vault:open', (_, pad) => {
-  const abs = binnenKluis(pad)
-  if (abs) shell.openExternal('obsidian://open?path=' + encodeURIComponent(abs))
-  return !!abs
-})
-
-// ── App-gedrag ──────────────────────────────────────────────────────
-ipcMain.handle('autostart:get', () => app.getLoginItemSettings().openAtLogin)
-ipcMain.handle('autostart:set', (_, aan) => { app.setLoginItemSettings({ openAtLogin: !!aan }); return app.getLoginItemSettings().openAtLogin })
-ipcMain.handle('fullscreen', () => { win?.setFullScreen(!win.isFullScreen()); return win?.isFullScreen() })
-
-// Ingebouwde AI-vensters: alleen Claude en ChatGPT, zonder toegang tot de computer.
-const AI = /^https:\/\/(claude\.ai|chatgpt\.com)\//
-app.on('web-contents-created', (_, wc) => {
-  wc.on('will-attach-webview', (e, prefs, params) => {
-    delete prefs.preload
-    prefs.nodeIntegration = false
-    prefs.contextIsolation = true
-    if (!AI.test(params.src || '')) e.preventDefault()
-  })
-  if (wc.getType() === 'webview') wc.setWindowOpenHandler(() => ({ action: 'allow' })) // inlogvensters
-})
-
-app.on('second-instance', () => {
-  if (!win) return
-  if (win.isMinimized()) win.restore()
-  win.focus()
-})
-app.whenReady().then(() => {
-  // Gewone Chrome-kenmerken, zodat inloggen bij Claude/ChatGPT werkt.
-  const ua = session.defaultSession.getUserAgent().replace(/\s?Electron\/\S+/, '').replace(/\s?levi-hq\/\S+/i, '')
-  session.fromPartition('persist:ai').setUserAgent(ua)
-  maakVenster()
-  // Overal op de computer: Ctrl+Shift+Spatie haalt Levi HQ naar voren of verbergt hem.
-  globalShortcut.register('CommandOrControl+Shift+Space', () => {
-    if (!win) return
-    if (win.isVisible() && win.isFocused()) win.minimize()
-    else { if (win.isMinimized()) win.restore(); win.show(); win.focus() }
-  })
-})
-app.on('will-quit', () => globalShortcut.unregisterAll())
-app.on('window-all-closed', () => app.quit())

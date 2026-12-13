@@ -6,6 +6,7 @@ import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
 import Boot from './components/Boot.jsx'
 import Command from './components/Command.jsx'
+import Update from './components/Update.jsx'
 import AiPage from './pages/AiPage.jsx'
 import Obsidian from './pages/Obsidian.jsx'
 import Home from './pages/Home.jsx'
@@ -140,6 +141,7 @@ export default function App() {
 
       <QuickAdd open={add} onClose={sluitAdd} defaultCat={cat} />
       <DataSheet open={dataOpen} onClose={sluitData} />
+      <Update />
       <Command open={cmd} onClose={sluitCmd} stuurAi={stuurAi} />
     </MotionConfig>
   )
