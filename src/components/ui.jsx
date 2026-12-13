@@ -54,6 +54,7 @@ export function Panel({ title, right, children, className = '', i = 0 }) {
     <motion.section className={`panel ${className}`}
       initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
       transition={{ duration: 0.35, delay: 0.08 + i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}>
+      <span className="veeg" aria-hidden="true" />
       {(title || right) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
           <h2 className="label"><span className="text-flare">▸</span> <Scramble text={title} ms={500} /></h2>

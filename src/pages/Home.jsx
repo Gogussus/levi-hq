@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import AsciiStage from '../components/AsciiStage.jsx'
 import SysBar from '../components/SysBar.jsx'
+import Tijd from '../components/Tijd.jsx'
 import { CountUp, ItemList, Panel, Scramble } from '../components/ui.jsx'
 import { useStore } from '../lib/store.jsx'
 import { alles, sorteer, status } from '../lib/items.js'
@@ -17,7 +18,8 @@ function Tegel({ label, value, sub, alarm, href, format, i = 0 }) {
   return (
     <Tag href={href} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ y: -3 }}
       transition={{ duration: 0.3, delay: 0.18 + i * 0.07 }} className={`tegel panel flex min-h-[112px] flex-col justify-between p-4 transition-colors ${alarm ? 'glow-box' : ''} ${href ? 'hover:border-white/40' : ''}`}>
-      <div className="label">{label}</div>
+      <span className="veeg" aria-hidden="true" />
+      <div className="label flex justify-between"><span>{label}</span><span className="text-dim">0{i + 1}</span></div>
       <div>
         <div className={`num text-[44px] xl:text-[56px] ${alarm ? 'glow-text' : ''}`}><CountUp value={value} format={format} /></div>
         <div className={`mt-1.5 min-h-4 text-xs ${alarm ? 'text-flare' : 'text-mute'}`}>{sub}</div>
@@ -71,11 +73,12 @@ export default function Home() {
         <AsciiStage className="absolute inset-0" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050505] via-[#050505]/85 to-transparent px-4 pb-4 pt-12 md:px-6 md:pb-5">
           <div className="label mb-1.5">{fmtLang(today)}</div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-4xl"><Scramble text={`${groet()}, Levi`} /><span className="glow-text animate-pulse">_</span></h1>
+          <h1 className="glitch text-2xl font-bold tracking-tight md:text-4xl" data-tekst={`${groet()}, Levi`}><Scramble text={`${groet()}, Levi`} /><span className="glow-text animate-pulse">_</span></h1>
           <p className="mt-1.5 line-clamp-2 text-[13px] text-mute md:text-sm">{focus}</p>
         </div>
       </section>
 
+      <Tijd />
       <SysBar />
 
       <div className="grid gap-4 lg:grid-cols-12">

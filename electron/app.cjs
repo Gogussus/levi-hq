@@ -42,6 +42,8 @@ function maakVenster() {
     icon: path.join(ctx.builtinRoot, 'build/icon.png'),
     show: false,
     autoHideMenuBar: true,
+    // Eigen titelbalk: de HUD-balk van de app, met de vensterknoppen er rood overheen.
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : { titleBarStyle: 'hidden', titleBarOverlay: { color: '#050505', symbolColor: '#ff2d2d', height: 36 } }),
     webPreferences: { preload: path.join(ctx.root, 'electron/preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, webviewTag: true },
   })
   if (s.max) win.maximize()

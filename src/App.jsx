@@ -9,6 +9,7 @@ import { useStore } from './lib/store.jsx'
 import Boot from './components/Boot.jsx'
 import Command from './components/Command.jsx'
 import Update from './components/Update.jsx'
+import Hud, { Vlek } from './components/Hud.jsx'
 import AiPage from './pages/AiPage.jsx'
 import Obsidian from './pages/Obsidian.jsx'
 import Home from './pages/Home.jsx'
@@ -82,17 +83,19 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AsciiDrift />
+      <div className="raster" aria-hidden="true" />
+      <Vlek />
       {/* Scanlijnen niet over de ingebouwde AI-vensters: die moeten gewoon leesbaar zijn. */}
       {page !== 'ai' && <div className="crt" aria-hidden="true" />}
       <Boot />
 
       {/* Desktop: menu links */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col border-r border-line bg-[#050505]/92 md:flex xl:w-52">
-        <a href="#/home" className="flex h-16 items-center justify-center gap-2 border-b border-line text-sm font-bold tracking-widest xl:justify-start xl:px-5">
+        <a href="#/home" className={`sleep flex h-16 shrink-0 items-center justify-center gap-2 border-b border-line text-sm font-bold tracking-widest xl:justify-start xl:px-5 ${hq?.platform === 'darwin' ? 'pt-6 !h-[5.5rem]' : ''}`}>
           <span>L<span className="text-flare">_</span></span><span className="hidden xl:inline">LEVI HQ</span>
         </a>
         <button onClick={nieuw} aria-label="Snel toevoegen" title="Snel toevoegen (N)"
-          className="mx-3 mt-4 flex h-11 items-center justify-center gap-2 rounded-[4px] bg-blood text-sm font-bold text-white shadow-[0_0_24px_-4px_rgba(225,6,0,.85)] transition-transform active:scale-95">
+          className="heet mx-3 mt-4 flex h-11 shrink-0 items-center justify-center gap-2 rounded-[4px] bg-blood text-sm font-bold text-white shadow-[0_0_24px_-4px_rgba(225,6,0,.85)] transition-transform active:scale-95">
           <Plus size={18} strokeWidth={2.5} /><span className="hidden xl:inline">Nieuw</span><kbd className="ml-1 hidden rounded-sm border border-white/40 px-1 text-[10px] font-normal xl:inline">N</kbd>
         </button>
         <nav className="flex-1 py-3" aria-label="Hoofdmenu">
@@ -120,6 +123,7 @@ export default function App() {
       </aside>
 
       <div className="relative z-10 md:pl-[76px] xl:pl-52">
+        <Hud page={page} />
         {/* Telefoon: smalle kop */}
         <header className="flex h-12 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:hidden" style={{ height: 'calc(3rem + env(safe-area-inset-top))' }}>
           <a href="#/home" className="text-xs font-bold tracking-[0.2em]">LEVI HQ<span className="text-flare">_</span></a>

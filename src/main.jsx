@@ -5,6 +5,8 @@ import './index.css'
 import App from './App.jsx'
 import { StoreProvider } from './lib/store.jsx'
 
+if (window.hq) document.documentElement.classList.add('desktop', 'os-' + window.hq.platform)
+
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <StoreProvider>

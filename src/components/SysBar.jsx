@@ -7,11 +7,10 @@ export default function SysBar() {
   const hq = window.hq
   const [s, setS] = useState(null)
   const [bat, setBat] = useState(null)
-  const [klok, setKlok] = useState(new Date())
   useEffect(() => {
     if (!hq) return
     let leeft = true
-    const tik = () => { if (!document.hidden) hq.sys().then((v) => leeft && setS(v)); setKlok(new Date()) }
+    const tik = () => { if (!document.hidden) hq.sys().then((v) => leeft && setS(v)) }
     tik()
     const iv = setInterval(tik, 2000)
     navigator.getBattery?.().then((b) => {
@@ -36,9 +35,9 @@ export default function SysBar() {
       {cel('Geheugen', s.mem, `${s.memGb} GB`)}
       {bat && cel('Batterij', bat.pct, bat.laadt ? 'laadt op' : 'op accu', bat.pct < 20 && !bat.laadt)}
       <div className="hidden min-w-0 flex-1 px-4 py-2.5 sm:block">
-        <div className="label">{s.host}</div>
-        <div className="num mt-1 text-lg tabular-nums">{klok.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div>
-        <div className="mt-0.5 text-[10px] text-dim">aan sinds {up} u</div>
+        <div className="label">Systeem</div>
+        <div className="mt-1 truncate text-sm font-bold text-white">{s.host}</div>
+        <div className="mt-1 text-[10px] text-dim">aan sinds {up} u</div>
       </div>
     </section>
   )
