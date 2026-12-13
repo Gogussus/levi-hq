@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { CountUp, ItemList, Panel } from '../components/ui.jsx'
+import { CountUp, ItemList, Panel, Scramble } from '../components/ui.jsx'
 import { useStore } from '../lib/store.jsx'
 import { alles, sorteer, status } from '../lib/items.js'
 import { addDays, euro } from '../lib/dates.js'
@@ -8,7 +8,7 @@ import { addDays, euro } from '../lib/dates.js'
 export function PageHead({ titel, children }) {
   return (
     <header className="flex items-end justify-between gap-4 pb-1 pt-2">
-      <h1 className="text-2xl font-bold tracking-tight md:text-3xl"><span className="text-flare">/</span>{titel}</h1>
+      <h1 className="text-2xl font-bold tracking-tight md:text-3xl"><span className="glow-text">/</span><Scramble text={titel} /></h1>
       <div className="text-right">{children}</div>
     </header>
   )
@@ -51,10 +51,10 @@ export default function ListPage({ cat, titel }) {
       {g.open.length === 0 && <Panel><p className="px-4 py-8 text-center text-sm text-mute">Alles klaar. Voeg iets toe met <span className="text-flare">+</span></p></Panel>}
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        {g.teLaat.length > 0 && <Panel title="Te laat" right={g.teLaat.length} className="glow-box"><ItemList items={g.teLaat} /></Panel>}
-        {g.nu.length > 0 && <Panel title="Vandaag" right={g.nu.length}><ItemList items={g.nu} /></Panel>}
-        {g.week.length > 0 && <Panel title="Deze week" right={g.week.length}><ItemList items={g.week} /></Panel>}
-        {g.later.length > 0 && <Panel title="Later" right={g.later.length}><ItemList items={g.later} /></Panel>}
+        {g.teLaat.length > 0 && <Panel i={0} title="Te laat" right={g.teLaat.length} className="glow-box"><ItemList items={g.teLaat} /></Panel>}
+        {g.nu.length > 0 && <Panel i={1} title="Vandaag" right={g.nu.length}><ItemList items={g.nu} /></Panel>}
+        {g.week.length > 0 && <Panel i={2} title="Deze week" right={g.week.length}><ItemList items={g.week} /></Panel>}
+        {g.later.length > 0 && <Panel i={3} title="Later" right={g.later.length}><ItemList items={g.later} /></Panel>}
       </div>
 
       {g.klaar.length > 0 && (

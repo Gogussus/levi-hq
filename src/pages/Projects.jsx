@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Check, ChevronDown, ChevronRight } from 'lucide-react'
-import { CountUp, ItemList, Vb } from '../components/ui.jsx'
+import { CountUp, ItemList, Scramble, Vb } from '../components/ui.jsx'
 import { PageHead } from './ListPage.jsx'
 import { useStore } from '../lib/store.jsx'
 import { sorteer, vanTaak } from '../lib/items.js'
@@ -17,7 +17,7 @@ function Blok({ titel, n, children, className = '' }) {
 }
 const leeg = <p className="text-xs text-dim">–</p>
 
-function Project({ p, taken, startOpen }) {
+function Project({ p, taken, startOpen, i = 0 }) {
   const { today } = useStore()
   const [open, setOpen] = useState(startOpen)
   const nodig = [...(p.vanJouNodig || [])].sort((a, b) => (a.datum || '9').localeCompare(b.datum || '9'))
@@ -26,7 +26,8 @@ function Project({ p, taken, startOpen }) {
   const laat = dagen != null && dagen < 0 && p.status !== 'klaar'
 
   return (
-    <section className={`panel overflow-hidden ${urgent || laat ? 'glow-box' : ''}`}>
+    <motion.section initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.35, delay: 0.08 + i * 0.06 }} className={`panel overflow-hidden ${urgent || laat ? 'glow-box' : ''}`}>
       <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-3 text-left">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[15px] font-bold">{p.naam}{p.voorbeeld && <Vb />}</div>
@@ -83,7 +84,7 @@ function Project({ p, taken, startOpen }) {
           </motion.div>
         )}
       </AnimatePresence>
-    </section>
+    </motion.section>
   )
 }
 
@@ -103,7 +104,7 @@ export default function Projects() {
       </PageHead>
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {data.projecten.map((p, i) => (
-          <Project key={p.id} p={p} startOpen={breed || i === 0} taken={taken.filter((t) => t.project === p.id)} />
+          <Project key={p.id} i={i} p={p} startOpen={breed || i === 0} taken={taken.filter((t) => t.project === p.id)} />
         ))}
       </div>
       {los.length > 0 && (

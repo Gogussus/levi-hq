@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
-import AsciiEye from '../components/AsciiEye.jsx'
-import { CountUp, ItemList, Panel } from '../components/ui.jsx'
+import { motion } from 'framer-motion'
+import AsciiStage from '../components/AsciiStage.jsx'
+import { CountUp, ItemList, Panel, Scramble } from '../components/ui.jsx'
 import { useStore } from '../lib/store.jsx'
 import { alles, sorteer, status } from '../lib/items.js'
 import { addDays, dagKort, euro, fmtLang, parse, rel } from '../lib/dates.js'
@@ -10,10 +11,11 @@ const groet = () => {
   return u < 6 ? 'Goedenacht' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond'
 }
 
-function Tegel({ label, value, sub, alarm, href, format }) {
-  const Tag = href ? 'a' : 'div'
+function Tegel({ label, value, sub, alarm, href, format, i = 0 }) {
+  const Tag = href ? motion.a : motion.div
   return (
-    <Tag href={href} className={`panel flex min-h-[112px] flex-col justify-between p-4 transition-colors ${alarm ? 'glow-box' : ''} ${href ? 'hover:border-white/40' : ''}`}>
+    <Tag href={href} initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} whileHover={{ y: -3 }}
+      transition={{ duration: 0.3, delay: 0.18 + i * 0.07 }} className={`tegel panel flex min-h-[112px] flex-col justify-between p-4 transition-colors ${alarm ? 'glow-box' : ''} ${href ? 'hover:border-white/40' : ''}`}>
       <div className="label">{label}</div>
       <div>
         <div className={`num text-[44px] xl:text-[56px] ${alarm ? 'glow-text' : ''}`}><CountUp value={value} format={format} /></div>
@@ -64,32 +66,32 @@ export default function Home() {
 
   return (
     <div className="space-y-4">
-      <section className="panel relative h-[236px] overflow-hidden md:h-[300px]">
-        <AsciiEye className="absolute inset-0 h-full w-full" />
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050505] via-[#050505]/85 to-transparent px-4 pb-4 pt-12 md:px-6 md:pb-5">
+      <section className="panel relative h-[300px] overflow-hidden md:h-[420px]">
+        <AsciiStage className="absolute inset-0" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#050505] via-[#050505]/85 to-transparent px-4 pb-4 pt-12 md:px-6 md:pb-5">
           <div className="label mb-1.5">{fmtLang(today)}</div>
-          <h1 className="text-2xl font-bold tracking-tight md:text-4xl">{groet()}, Levi<span className="glow-text animate-pulse">_</span></h1>
+          <h1 className="text-2xl font-bold tracking-tight md:text-4xl"><Scramble text={`${groet()}, Levi`} /><span className="glow-text animate-pulse">_</span></h1>
           <p className="mt-1.5 line-clamp-2 text-[13px] text-mute md:text-sm">{focus}</p>
         </div>
       </section>
 
       <div className="grid gap-4 lg:grid-cols-12">
-        <Panel title="Vandaag" right={`${m.vandaag.filter((i) => i.klaar).length}/${m.vandaag.length}`}
+        <Panel i={1} title="Vandaag" right={`${m.vandaag.filter((i) => i.klaar).length}/${m.vandaag.length}`}
           className={`lg:col-span-7 ${m.teLaat.length ? 'glow-box' : ''}`}>
           <ItemList items={m.vandaag} showCat leeg="Niets voor vandaag." />
         </Panel>
 
         <div className="grid grid-cols-2 gap-3 self-start lg:col-span-5 lg:gap-4">
-          <Tegel label="Open taken" value={m.taken.length} alarm={m.takenLaat > 0} sub={m.takenLaat ? `${m.takenLaat} te laat` : 'op schema'} />
-          <Tegel label="Deadlines week" value={m.deadlines.length} sub={m.deadlinesNu ? `${m.deadlinesNu} vandaag` : 'komende 7 dagen'} />
-          <Tegel label="Te betalen" value={m.betalen.length} alarm={m.betalenLaat > 0} href="#/geld"
+          <Tegel i={0} label="Open taken" value={m.taken.length} alarm={m.takenLaat > 0} sub={m.takenLaat ? `${m.takenLaat} te laat` : 'op schema'} />
+          <Tegel i={1} label="Deadlines week" value={m.deadlines.length} sub={m.deadlinesNu ? `${m.deadlinesNu} vandaag` : 'komende 7 dagen'} />
+          <Tegel i={2} label="Te betalen" value={m.betalen.length} alarm={m.betalenLaat > 0} href="#/geld"
             sub={<CountUp value={m.bedrag} format={euro} />} />
-          <Tegel label="Afspraken week" value={m.afspraken.length}
+          <Tegel i={3} label="Afspraken week" value={m.afspraken.length}
             sub={m.afspraken[0] ? `${rel(m.afspraken[0].datum, today)} ${m.afspraken[0].tijd}` : 'geen'} />
         </div>
       </div>
 
-      <Panel title="Komende 7 dagen" right={gekozen === today ? 'vandaag' : fmtLang(gekozen)}>
+      <Panel i={4} title="Komende 7 dagen" right={gekozen === today ? 'vandaag' : fmtLang(gekozen)}>
         <div className="grid grid-cols-7 border-b border-line">
           {dagen.map((d) => {
             const its = perDag(d), openN = its.filter((i) => !i.klaar).length

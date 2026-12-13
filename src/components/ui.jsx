@@ -28,17 +28,40 @@ export function CountUp({ value, format = (v) => Math.round(v), ms = 900 }) {
   return <>{format(v)}</>
 }
 
-export function Panel({ title, right, children, className = '' }) {
+// Tekst die zichzelf "ontcijfert" bij verschijnen.
+const RUIS = '!<>-_/[]{}=+*^?#01'
+export function Scramble({ text, ms = 750 }) {
+  const [uit, setUit] = useState(reduce() ? text : '')
+  useEffect(() => {
+    if (reduce()) { setUit(text); return }
+    const s = performance.now()
+    let raf
+    const tik = (t) => {
+      const p = Math.min(1, (t - s) / ms), n = Math.floor(p * text.length)
+      let o = text.slice(0, n)
+      for (let i = n; i < Math.min(text.length, n + 5); i++) o += text[i] === ' ' ? ' ' : RUIS[(Math.random() * RUIS.length) | 0]
+      setUit(o)
+      if (p < 1) raf = requestAnimationFrame(tik)
+    }
+    raf = requestAnimationFrame(tik)
+    return () => cancelAnimationFrame(raf)
+  }, [text, ms])
+  return <span aria-label={text}><span aria-hidden="true">{uit || '\u00a0'}</span></span>
+}
+
+export function Panel({ title, right, children, className = '', i = 0 }) {
   return (
-    <section className={`panel ${className}`}>
+    <motion.section className={`panel ${className}`}
+      initial={{ opacity: 0, y: 16, filter: 'blur(6px)' }} animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.35, delay: 0.08 + i * 0.07, ease: [0.2, 0.8, 0.2, 1] }}>
       {(title || right) && (
         <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-          <h2 className="label">{title}</h2>
+          <h2 className="label"><span className="text-flare">▸</span> <Scramble text={title} ms={500} /></h2>
           <div className="label">{right}</div>
         </header>
       )}
       {children}
-    </section>
+    </motion.section>
   )
 }
 
@@ -50,6 +73,8 @@ export function Vb() {
 export function ItemRow({ it, showCat = false }) {
   const { today, actions } = useStore()
   const st = status(it, today)
+  const eerste = useRef(true)
+  useEffect(() => { eerste.current = false }, [])
   const titel =
     st === 'klaar' ? 'text-dim line-through' :
     st === 'telaat' ? 'glow-text font-medium' :
@@ -62,7 +87,11 @@ export function ItemRow({ it, showCat = false }) {
 
   return (
     <motion.li layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, height: 0 }}
-      transition={{ duration: 0.2 }} className="group flex min-h-11 items-center gap-1 border-b border-line/60 pr-1 last:border-b-0">
+      transition={{ duration: 0.2 }} className="group relative flex min-h-11 items-center gap-1 border-b border-line/60 pr-1 transition-colors last:border-b-0 hover:bg-white/[0.035]">
+      {!eerste.current && (
+        <motion.span key={String(it.klaar)} aria-hidden="true" className="pointer-events-none absolute inset-0 origin-left bg-flare"
+          initial={{ opacity: 0.5, scaleX: 0 }} animate={{ opacity: 0, scaleX: 1 }} transition={{ duration: 0.45, ease: 'easeOut' }} />
+      )}
       <button onClick={() => actions.toggle(it)} role="checkbox" aria-checked={it.klaar}
         aria-label={`${it.titel} ${it.klaar ? 'terugzetten' : 'afvinken'}`}
         className="grid h-11 w-11 shrink-0 place-items-center">

@@ -48,3 +48,39 @@ input, select { font: inherit; }
 ::-webkit-scrollbar-track { background: #050505; }
 ::-webkit-scrollbar-thumb { background: #2a2a2a; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #e10600; }
+
+/* ── Effecten ───────────────────────────────────────────────────── */
+/* Beeldbuis: scanlijnen, vignet en een trage lichtband */
+.crt { position: fixed; inset: 0; z-index: 45; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, transparent 1px 3px),
+              radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%); }
+.crt::after { content: ''; position: absolute; inset-inline: 0; height: 22vh; top: -22vh;
+  background: linear-gradient(180deg, transparent, rgba(255,45,45,.05), transparent);
+  animation: band 7s linear infinite; }
+@keyframes band { to { transform: translateY(125vh); } }
+
+/* Paneelhoeken als richtkruis */
+.panel { position: relative; }
+.panel::before, .panel::after { content: ''; position: absolute; width: 9px; height: 9px; pointer-events: none; z-index: 2;
+  border: 0 solid rgba(255,255,255,.55); transition: border-color .2s, width .2s, height .2s; }
+.panel::before { top: 0; left: 0; border-top-width: 1px; border-left-width: 1px; border-top-left-radius: 6px; }
+.panel::after { bottom: 0; right: 0; border-bottom-width: 1px; border-right-width: 1px; border-bottom-right-radius: 6px; }
+.panel:hover::before, .panel:hover::after, .glow-box::before, .glow-box::after { border-color: #ff2d2d; width: 16px; height: 16px; }
+
+/* Pagina wisselt met een glitch */
+@keyframes glitch-in {
+  0% { clip-path: inset(0 0 100% 0); transform: translateX(-14px) skewX(-4deg); opacity: 0; filter: hue-rotate(0deg) brightness(2.2); }
+  18% { clip-path: inset(0 0 62% 0); transform: translateX(10px); opacity: 1; }
+  36% { clip-path: inset(28% 0 22% 0); transform: translateX(-6px) skewX(3deg); }
+  54% { clip-path: inset(0 0 12% 0); transform: translateX(4px); filter: brightness(1.4); }
+  72% { clip-path: inset(8% 0 0 0); transform: translateX(-2px); }
+  100% { clip-path: inset(0); transform: none; filter: none; }
+}
+.glitch-in { animation: glitch-in .42s steps(7, end) backwards; }
+
+/* Tegels: cijfers krijgen een rood/wit dubbelbeeld bij hover */
+.tegel:hover .num { text-shadow: 2px 0 rgba(255,45,45,.85), -2px 0 rgba(255,255,255,.35); animation: tril .22s steps(2) 2; }
+@keyframes tril { 50% { transform: translateX(1.5px); } }
+
+/* Rode gloed achter de ASCII-scène (goedkoop: gewone achtergrond, geen filter) */
+.stage-canvas { background: radial-gradient(ellipse 46% 62% at 50% 40%, rgba(225,6,0,.2), rgba(225,6,0,.05) 55%, transparent 75%); }

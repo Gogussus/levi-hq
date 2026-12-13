@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig, motion } from 'framer-motion'
 import { Briefcase, Database, Euro, FolderKanban, GraduationCap, House, Plus } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
+import Boot from './components/Boot.jsx'
 import Home from './pages/Home.jsx'
 import ListPage from './pages/ListPage.jsx'
 import Projects from './pages/Projects.jsx'
@@ -48,6 +49,8 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AsciiDrift />
+      <div className="crt" aria-hidden="true" />
+      <Boot />
 
       {/* Desktop: menu links */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col border-r border-line bg-[#050505]/85 backdrop-blur md:flex xl:w-52">
@@ -83,15 +86,13 @@ export default function App() {
         </header>
 
         <main className="mx-auto max-w-[1320px] px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 md:px-8 md:pb-16 md:pt-6">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div key={page} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              {page === 'home' && <Home />}
-              {page === 'school' && <ListPage cat="school" titel="school" />}
-              {page === 'werk' && <ListPage cat="werk" titel="werk" />}
-              {page === 'geld' && <ListPage cat="geld" titel="geld" />}
-              {page === 'projecten' && <Projects />}
-            </motion.div>
-          </AnimatePresence>
+          <div key={page} className="glitch-in">
+            {page === 'home' && <Home />}
+            {page === 'school' && <ListPage cat="school" titel="school" />}
+            {page === 'werk' && <ListPage cat="werk" titel="werk" />}
+            {page === 'geld' && <ListPage cat="geld" titel="geld" />}
+            {page === 'projecten' && <Projects />}
+          </div>
         </main>
       </div>
 
