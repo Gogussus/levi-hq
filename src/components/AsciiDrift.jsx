@@ -66,5 +66,6 @@ export default function AsciiDrift() {
       reduce.removeEventListener('change', sync)
     }
   }, [])
-  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
+  return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full"
+    style={{ position: 'fixed', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
 }
