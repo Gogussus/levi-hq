@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Briefcase, Database, Euro, FolderKanban, GraduationCap, House, Plus } from 'lucide-react'
+import { Bot, Briefcase, Database, Euro, FolderKanban, GraduationCap, House, NotebookPen, Plus, TerminalSquare } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
 import Boot from './components/Boot.jsx'
+import Command from './components/Command.jsx'
+import AiPage from './pages/AiPage.jsx'
+import Obsidian from './pages/Obsidian.jsx'
 import Home from './pages/Home.jsx'
 import ListPage from './pages/ListPage.jsx'
 import Projects from './pages/Projects.jsx'
@@ -16,15 +19,23 @@ const NAV = [
   { id: 'geld', label: 'Geld', icon: Euro },
   { id: 'projecten', label: 'Projecten', icon: FolderKanban },
 ]
+// Alleen in de desktop-app: ingebouwde AI en de Obsidian-kluis.
+const hq = typeof window !== 'undefined' ? window.hq : null
+const EXTRA = hq ? [{ id: 'ai', label: 'AI', icon: Bot }, { id: 'obsidian', label: 'Obsidian', icon: NotebookPen }] : []
+const ALLES = [...NAV, ...EXTRA]
 const lees = () => {
   const id = window.location.hash.replace(/^#\/?/, '')
-  return NAV.some((n) => n.id === id) ? id : 'home'
+  return ALLES.some((n) => n.id === id) ? id : 'home'
 }
 
 export default function App() {
   const [page, setPage] = useState(lees)
   const [add, setAdd] = useState(false)
   const [dataOpen, setDataOpen] = useState(false)
+  const [cmd, setCmd] = useState(false)
+  const [aiOoit, setAiOoit] = useState(false)
+  const [prompt, setPrompt] = useState(null)
+  useEffect(() => { if (page === 'ai') setAiOoit(true) }, [page])
 
   useEffect(() => {
     const on = () => { setPage(lees()); window.scrollTo(0, 0) }
@@ -33,6 +44,7 @@ export default function App() {
   }, [])
   useEffect(() => {
     const key = (e) => {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setCmd(true); return }
       if (e.key !== 'n' || e.metaKey || e.ctrlKey || e.altKey) return
       if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return
       e.preventDefault()
@@ -43,8 +55,10 @@ export default function App() {
   }, [])
   const sluitAdd = useCallback(() => setAdd(false), [])
   const sluitData = useCallback(() => setDataOpen(false), [])
+  const sluitCmd = useCallback(() => setCmd(false), [])
+  const stuurAi = useCallback((doel, tekst) => { setPrompt({ doel, tekst, n: Date.now() }); window.location.hash = '#/ai' }, [])
 
-  const cat = page === 'home' ? 'privé' : page === 'projecten' ? 'project' : page
+  const cat = ['school', 'werk', 'geld'].includes(page) ? page : page === 'projecten' ? 'project' : 'privé'
 
   return (
     <MotionConfig reducedMotion="user">
@@ -62,7 +76,7 @@ export default function App() {
           <Plus size={18} strokeWidth={2.5} /><span className="hidden xl:inline">Nieuw</span><kbd className="ml-1 hidden rounded-sm border border-white/40 px-1 text-[10px] font-normal xl:inline">N</kbd>
         </button>
         <nav className="flex-1 py-3" aria-label="Hoofdmenu">
-          {NAV.map(({ id, label, icon: Icon }) => {
+          {ALLES.map(({ id, label, icon: Icon }) => {
             const on = page === id
             return (
               <a key={id} href={`#/${id}`} aria-current={on ? 'page' : undefined}
@@ -73,6 +87,9 @@ export default function App() {
             )
           })}
         </nav>
+        <button onClick={() => setCmd(true)} title="Opdracht (Ctrl+K)" className="flex h-12 items-center justify-center gap-3 border-t border-line text-sm text-mute hover:text-white xl:justify-start xl:px-5">
+          <TerminalSquare size={18} strokeWidth={1.75} /><span className="hidden xl:inline">Opdracht</span><kbd className="ml-auto hidden rounded-sm border border-line px-1 text-[10px] xl:inline">Ctrl K</kbd>
+        </button>
         <button onClick={() => setDataOpen(true)} className="flex h-14 items-center justify-center gap-3 border-t border-line text-sm text-mute hover:text-white xl:justify-start xl:px-5">
           <Database size={18} strokeWidth={1.75} /><span className="hidden xl:inline">Data</span>
         </button>
@@ -82,7 +99,10 @@ export default function App() {
         {/* Telefoon: smalle kop */}
         <header className="flex h-12 items-center justify-between px-4 pt-[env(safe-area-inset-top)] md:hidden" style={{ height: 'calc(3rem + env(safe-area-inset-top))' }}>
           <a href="#/home" className="text-xs font-bold tracking-[0.2em]">LEVI HQ<span className="text-flare">_</span></a>
-          <button onClick={() => setDataOpen(true)} aria-label="Data: exporteren en importeren" className="-mr-3 grid h-11 w-11 place-items-center text-mute"><Database size={17} strokeWidth={1.75} /></button>
+          <div className="-mr-3 flex">
+            <button onClick={() => setCmd(true)} aria-label="Opdracht geven" className="grid h-11 w-11 place-items-center text-mute"><TerminalSquare size={18} strokeWidth={1.75} /></button>
+            <button onClick={() => setDataOpen(true)} aria-label="Data: exporteren en importeren" className="grid h-11 w-11 place-items-center text-mute"><Database size={17} strokeWidth={1.75} /></button>
+          </div>
         </header>
 
         <main className="mx-auto max-w-[1320px] px-3 pb-[calc(5.5rem+env(safe-area-inset-bottom))] sm:px-4 md:px-8 md:pb-16 md:pt-6">
@@ -92,7 +112,9 @@ export default function App() {
             {page === 'werk' && <ListPage cat="werk" titel="werk" />}
             {page === 'geld' && <ListPage cat="geld" titel="geld" />}
             {page === 'projecten' && <Projects />}
+            {page === 'obsidian' && <Obsidian />}
           </div>
+          {aiOoit && <AiPage zichtbaar={page === 'ai'} prompt={prompt} />}
         </main>
       </div>
 
@@ -118,6 +140,7 @@ export default function App() {
 
       <QuickAdd open={add} onClose={sluitAdd} defaultCat={cat} />
       <DataSheet open={dataOpen} onClose={sluitData} />
+      <Command open={cmd} onClose={sluitCmd} stuurAi={stuurAi} />
     </MotionConfig>
   )
 }

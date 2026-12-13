@@ -9,6 +9,9 @@ const normaliseer = (d) => {
   if (!d || typeof d !== 'object' || !LIJSTEN.some((k) => Array.isArray(d[k]))) return null
   const uit = {}
   for (const k of LIJSTEN) uit[k] = Array.isArray(d[k]) ? d[k].filter((x) => x && typeof x === 'object' && x.id != null) : []
+  // Oude verzonnen voorbeelden worden automatisch verwijderd.
+  for (const k of ['taken', 'betalingen', 'afspraken']) uit[k] = uit[k].filter((x) => !x.voorbeeld)
+  uit.projecten = uit.projecten.map((p) => (p.voorbeeld ? { id: p.id, naam: p.naam, status: 'loopt', gedaan: [], volgende: [], vanJouNodig: [], klaarOp: null } : p))
   return uit
 }
 const start = () => normaliseer(JSON.parse(JSON.stringify(seed)))

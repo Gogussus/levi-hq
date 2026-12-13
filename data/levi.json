@@ -1,85 +1,71 @@
 {
-  "_opmerking": "Startdata voor Levi HQ. Alles met \"voorbeeld\": true is verzonnen voorbeeldinhoud: vervang of wis het. Zet hier nooit wachtwoorden, rekeningnummers of BSN in.",
-  "taken": [
-    { "id": "t1", "titel": "Hoofdstuk 3 concept inleveren", "categorie": "school", "datum": "2026-12-11", "klaar": false, "project": "secrep", "voorbeeld": true },
-    { "id": "t2", "titel": "Feedback begeleider verwerken", "categorie": "school", "datum": "2026-12-13", "klaar": false, "project": "secrep", "voorbeeld": true },
-    { "id": "t3", "titel": "Reflectieverslag minor schrijven", "categorie": "school", "datum": "2026-12-16", "klaar": false, "project": "brouwshop", "voorbeeld": true },
-    { "id": "t4", "titel": "Eindpresentatie minor voorbereiden", "categorie": "school", "datum": "2026-12-18", "klaar": false, "project": "brouwshop", "voorbeeld": true },
-    { "id": "t5", "titel": "Uren invullen", "categorie": "werk", "datum": "2026-12-13", "klaar": false, "project": null, "voorbeeld": true },
-    { "id": "t6", "titel": "Rooster volgende week checken", "categorie": "werk", "datum": "2026-12-15", "klaar": false, "project": null, "voorbeeld": true },
-    { "id": "t7", "titel": "Offerte klant nalopen", "categorie": "werk", "datum": "2026-12-10", "klaar": true, "project": null, "voorbeeld": true },
-    { "id": "t8", "titel": "Toeslagen controleren", "categorie": "geld", "datum": "2026-12-17", "klaar": false, "project": null, "voorbeeld": true },
-    { "id": "t9", "titel": "Puzzelflow level 1 uittekenen", "categorie": "project", "datum": "2026-12-14", "klaar": false, "project": "escape", "voorbeeld": true },
-    { "id": "t10", "titel": "Tekst landingspagina schrijven", "categorie": "project", "datum": "2026-12-19", "klaar": false, "project": "grobuz", "voorbeeld": true },
-    { "id": "t11", "titel": "Checklist mkb v1 opzetten", "categorie": "project", "datum": "2026-12-22", "klaar": false, "project": "aisec", "voorbeeld": true },
-    { "id": "t12", "titel": "Testscript dagtest schrijven", "categorie": "project", "datum": "2026-12-15", "klaar": false, "project": "duolab", "voorbeeld": true },
-    { "id": "t13", "titel": "robots.txt-parser bouwen", "categorie": "project", "datum": "2026-12-20", "klaar": false, "project": "crawler", "voorbeeld": true },
-    { "id": "t14", "titel": "Sporten", "categorie": "privé", "datum": "2026-12-13", "klaar": false, "project": null, "voorbeeld": true },
-    { "id": "t15", "titel": "Kerstcadeaus kopen", "categorie": "privé", "datum": "2026-12-19", "klaar": false, "project": null, "voorbeeld": true }
-  ],
-  "betalingen": [
-    { "id": "b1", "titel": "Zorgverzekering", "bedrag": 148.5, "vervaldatum": "2026-12-12", "betaald": false, "herhaling": "maandelijks", "voorbeeld": true },
-    { "id": "b2", "titel": "Telefoonabonnement", "bedrag": 22, "vervaldatum": "2026-12-15", "betaald": false, "herhaling": "maandelijks", "voorbeeld": true },
-    { "id": "b3", "titel": "Collegegeld termijn", "bedrag": 260.1, "vervaldatum": "2026-12-24", "betaald": false, "herhaling": "maandelijks", "voorbeeld": true },
-    { "id": "b4", "titel": "Sportschool", "bedrag": 29.99, "vervaldatum": "2026-12-01", "betaald": true, "herhaling": "maandelijks", "voorbeeld": true },
-    { "id": "b5", "titel": "Domeinnaam", "bedrag": 12, "vervaldatum": "2027-01-05", "betaald": false, "herhaling": "jaarlijks", "voorbeeld": true }
-  ],
-  "afspraken": [
-    { "id": "a1", "titel": "Eten bij ouders", "categorie": "privé", "datum": "2026-12-13", "tijd": "18:30", "klaar": false, "voorbeeld": true },
-    { "id": "a2", "titel": "Stand-up afstudeerbedrijf", "categorie": "school", "datum": "2026-12-14", "tijd": "09:30", "klaar": false, "voorbeeld": true },
-    { "id": "a3", "titel": "Gesprek begeleider", "categorie": "school", "datum": "2026-12-15", "tijd": "14:00", "klaar": false, "voorbeeld": true },
-    { "id": "a4", "titel": "Werkdienst", "categorie": "werk", "datum": "2026-12-16", "tijd": "17:00", "klaar": false, "voorbeeld": true },
-    { "id": "a5", "titel": "Tandarts", "categorie": "privé", "datum": "2026-12-17", "tijd": "08:45", "klaar": false, "voorbeeld": true }
-  ],
+  "_opmerking": "Startdata voor Levi HQ. Bevat alleen je projectnamen; de rest vul je zelf in de app. Zet hier nooit wachtwoorden, rekeningnummers of BSN in.",
+  "taken": [],
+  "betalingen": [],
+  "afspraken": [],
   "projecten": [
     {
-      "id": "secrep", "naam": "Afstuderen SecRep", "status": "loopt", "voorbeeld": true,
-      "gedaan": ["Plan van aanpak goedgekeurd", "Hoofdstuk 1 en 2 geschreven"],
-      "volgende": ["Hoofdstuk 3 afronden", "Prototype testen"],
-      "vanJouNodig": [{ "tekst": "Concept hoofdstuk 3 sturen", "datum": "2026-12-11" }, { "tekst": "Testpersonen regelen", "datum": "2026-12-18" }],
-      "klaarOp": "2027-01-29"
+      "id": "secrep",
+      "naam": "Afstuderen SecRep",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "brouwshop", "naam": "Minor HobbyBrouwShop", "status": "loopt", "voorbeeld": true,
-      "gedaan": ["Webshop-opzet staat", "Klantinterviews gedaan"],
-      "volgende": ["Reflectieverslag", "Eindpresentatie"],
-      "vanJouNodig": [{ "tekst": "Slides aanleveren", "datum": "2026-12-17" }],
-      "klaarOp": "2026-12-18"
+      "id": "brouwshop",
+      "naam": "Minor HobbyBrouwShop",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "escape", "naam": "Escape Room Designer", "status": "loopt", "voorbeeld": true,
-      "gedaan": ["Concept uitgeschreven"],
-      "volgende": ["Puzzelflow level 1", "Eerste speeltest"],
-      "vanJouNodig": [{ "tekst": "Thema kiezen", "datum": "2026-12-14" }],
-      "klaarOp": "2027-02-15"
+      "id": "escape",
+      "naam": "Escape Room Designer",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "grobuz", "naam": "Grobuz", "status": "loopt", "voorbeeld": true,
-      "gedaan": ["Naam en logo vastgelegd"],
-      "volgende": ["Landingspagina live", "Eerste klant benaderen"],
-      "vanJouNodig": [{ "tekst": "Tekst landingspagina", "datum": "2026-12-19" }],
-      "klaarOp": "2027-01-15"
+      "id": "grobuz",
+      "naam": "Grobuz",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "aisec", "naam": "AI-security mkb", "status": "idee", "voorbeeld": true,
-      "gedaan": ["Doelgroep bepaald"],
-      "volgende": ["Checklist v1", "Pilot bij één bedrijf"],
-      "vanJouNodig": [{ "tekst": "Pilotbedrijf benaderen", "datum": "2026-12-22" }],
-      "klaarOp": "2027-03-01"
+      "id": "aisec",
+      "naam": "AI-security mkb",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "duolab", "naam": "DuoLab Dagtest", "status": "wacht", "voorbeeld": true,
-      "gedaan": ["Testopzet besproken"],
-      "volgende": ["Testscript schrijven", "Dagtest draaien"],
-      "vanJouNodig": [{ "tekst": "Datum dagtest bevestigen", "datum": "2026-12-15" }],
-      "klaarOp": "2026-12-21"
+      "id": "duolab",
+      "naam": "DuoLab Dagtest",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     },
     {
-      "id": "crawler", "naam": "CRAWLER", "status": "loopt", "voorbeeld": true,
-      "gedaan": ["Basis-fetcher werkt"],
-      "volgende": ["robots.txt-parser", "Resultaten opslaan"],
-      "vanJouNodig": [{ "tekst": "Lijst met startadressen", "datum": "2026-12-20" }],
-      "klaarOp": "2027-01-31"
+      "id": "crawler",
+      "naam": "CRAWLER",
+      "status": "loopt",
+      "gedaan": [],
+      "volgende": [],
+      "vanJouNodig": [],
+      "klaarOp": null
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import AsciiStage from '../components/AsciiStage.jsx'
+import SysBar from '../components/SysBar.jsx'
 import { CountUp, ItemList, Panel, Scramble } from '../components/ui.jsx'
 import { useStore } from '../lib/store.jsx'
 import { alles, sorteer, status } from '../lib/items.js'
@@ -74,6 +75,8 @@ export default function Home() {
           <p className="mt-1.5 line-clamp-2 text-[13px] text-mute md:text-sm">{focus}</p>
         </div>
       </section>
+
+      <SysBar />
 
       <div className="grid gap-4 lg:grid-cols-12">
         <Panel i={1} title="Vandaag" right={`${m.vandaag.filter((i) => i.klaar).length}/${m.vandaag.length}`}

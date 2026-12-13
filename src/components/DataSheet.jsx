@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react'
-import { Download, Eraser, RotateCcw, Upload } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Download, Eraser, Maximize, Power, RotateCcw, Upload } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { Modal } from './ui.jsx'
 
@@ -7,6 +7,9 @@ export default function DataSheet({ open, onClose }) {
   const { data, today, actions } = useStore()
   const file = useRef(null)
   const [msg, setMsg] = useState('')
+  const hq = window.hq
+  const [auto, setAuto] = useState(false)
+  useEffect(() => { if (open && hq) hq.autostartGet().then(setAuto) }, [open]) // eslint-disable-line
   const aantal = data.taken.length + data.betalingen.length + data.afspraken.length
   const vb = [...data.taken, ...data.betalingen, ...data.afspraken, ...data.projecten].filter((x) => x.voorbeeld).length
 
@@ -61,6 +64,15 @@ export default function DataSheet({ open, onClose }) {
         <button className={knop + ' !text-flare'} onClick={() => { if (confirm('Alles terugzetten naar de startdata? Je wijzigingen gaan verloren.')) { actions.reset(); setMsg('Teruggezet naar startdata.') } }}>
           <RotateCcw size={16} /> Terug naar startdata
         </button>
+        {hq && (
+          <>
+            <button className={knop} onClick={async () => setAuto(await hq.autostartSet(!auto))} role="switch" aria-checked={auto}>
+              <Power size={16} /> Starten met de computer <span className={`ml-auto text-xs ${auto ? 'glow-text' : 'text-dim'}`}>{auto ? 'AAN' : 'UIT'}</span>
+            </button>
+            <button className={knop} onClick={() => hq.fullscreen()}><Maximize size={16} /> Volledig scherm <span className="ml-auto text-xs text-dim">F11</span></button>
+            <p className="px-1 text-[11px] text-dim">Ctrl+Shift+Spatie haalt Levi HQ overal naar voren.</p>
+          </>
+        )}
         <p role="status" className="min-h-5 pt-1 text-xs text-white">{msg}</p>
         <p className="border-t border-line pt-3 text-[11px] leading-relaxed text-dim">Zet hier geen wachtwoorden, rekeningnummers of BSN in.</p>
       </div>

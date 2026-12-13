@@ -1,5 +1,5 @@
 // Levi HQ service worker: maakt de app offline bruikbaar.
-const CACHE = 'levi-hq-v4'
+const CACHE = 'levi-hq-v5'
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
