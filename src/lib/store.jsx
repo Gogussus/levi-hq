@@ -196,7 +196,7 @@ export function StoreProvider({ children }) {
     async registreer(email, wachtwoord) {
       const sb = sessie.current.sb
       if (!sb) return 'Vul eerst de Project URL en de anon public key in.'
-      const { data, error } = await sb.auth.signUp({ email: email.trim(), password: wachtwoord })
+      const { data, error } = await sb.auth.signUp({ email: email.trim(), password: wachtwoord, options: { emailRedirectTo: 'https://gogussus.github.io/levi-hq/' } })
       if (error) return foutTekst(error)
       return data.session ? '' : 'Account gemaakt. Bevestig je e-mailadres via de mail van Supabase en log daarna in.'
     },
