@@ -1,18 +1,20 @@
 {
   "name": "levi-hq",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
     "app": "npm run build && electron .",
+    "test": "node --test tests/*.test.js",
     "app:win": "npm run build && electron-builder --win --publish never",
     "app:mac": "npm run build && electron-builder --mac --universal --publish never"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.0",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.91.0",
     "react": "^19.3.1",

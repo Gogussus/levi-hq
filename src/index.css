@@ -27,9 +27,14 @@ body {
   overscroll-behavior-y: none;
 }
 ::selection { background: #e10600; color: #fff; }
-button { cursor: pointer; font: inherit; }
+/* In de basislaag, zodat lettergroottes van losse knoppen en velden (text-xs e.d.) wel werken. */
+@layer base {
+  button { cursor: pointer; font: inherit; }
+  input, select, textarea { font: inherit; }
+}
 :focus-visible { outline: 1px solid #ff2d2d; outline-offset: 2px; }
-input, select { font: inherit; }
+/* Invoervelden zonder eigen rand: de regel eromheen laat al zien waar je typt. */
+.kaal:focus-visible { outline: none; }
 
 /* Rode gloed: alleen voor wat belangrijk is */
 .glow-text { color: #ff2d2d; text-shadow: 0 0 14px rgba(255, 45, 45, 0.55); }

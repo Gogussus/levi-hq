@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Eraser, Maximize, Power, RotateCcw, Upload } from 'lucide-react'
+import { Cloud, Download, Maximize, Power, RotateCcw, Upload } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { Modal } from './ui.jsx'
+import { cloudLabel } from './CloudSheet.jsx'
 
-export default function DataSheet({ open, onClose }) {
-  const { data, today, actions } = useStore()
+export default function DataSheet({ open, onClose, openCloud }) {
+  const { data, today, actions, cloud } = useStore()
   const file = useRef(null)
   const [msg, setMsg] = useState('')
   const hq = window.hq
-  const [auto, setAuto] = useState(false)
-  useEffect(() => { if (open && hq) hq.autostartGet().then(setAuto) }, [open]) // eslint-disable-line
+  const [auto, setAuto] = useState({ kan: false, aan: false })
+  const [info, setInfo] = useState(null)
+  useEffect(() => { if (open) setMsg(''); if (open && hq) { hq.autostartGet().then(setAuto); hq.info().then(setInfo) } }, [open]) // eslint-disable-line
   const aantal = data.taken.length + data.betalingen.length + data.afspraken.length
-  const vb = [...data.taken, ...data.betalingen, ...data.afspraken, ...data.projecten].filter((x) => x.voorbeeld).length
 
   const exporteer = async () => {
     const json = JSON.stringify(data, null, 2)
@@ -51,26 +52,28 @@ export default function DataSheet({ open, onClose }) {
     <Modal open={open} onClose={onClose} title="Data">
       <div className="space-y-2 p-4">
         <p className="pb-2 text-xs leading-relaxed text-mute">
-          {aantal} regels, {data.projecten.length} projecten. Bewaard op dit apparaat. Exporteer af en toe als back-up, of om over te zetten naar een ander apparaat.
+          {aantal} regels, {data.projecten.length} projecten. {cloud.email ? 'Bewaard op dit apparaat en in je cloud.' : 'Bewaard op dit apparaat. Koppel de cloud om al je apparaten gelijk te houden.'}
         </p>
+        <button className={knop} onClick={openCloud}><Cloud size={16} /> Cloud <span className={`ml-auto text-xs ${cloud.email && cloud.status !== 'fout' ? 'text-white' : 'text-dim'}`}>{cloudLabel(cloud)}</span></button>
         <button className={knop} onClick={exporteer}><Download size={16} /> Exporteren als JSON</button>
         <button className={knop} onClick={() => file.current.click()}><Upload size={16} /> Importeren uit JSON</button>
         <input ref={file} type="file" accept="application/json,.json" onChange={importeer} className="hidden" />
-        {vb > 0 && (
-          <button className={knop} onClick={() => { if (confirm('Alle voorbeelden wissen? Je eigen regels en de projectnamen blijven staan.')) { actions.wisVoorbeelden(); setMsg('Voorbeelden gewist.') } }}>
-            <Eraser size={16} /> Voorbeelden wissen <span className="ml-auto text-xs text-dim">{vb}</span>
-          </button>
-        )}
-        <button className={knop + ' !text-flare'} onClick={() => { if (confirm('Alles terugzetten naar de startdata? Je wijzigingen gaan verloren.')) { actions.reset(); setMsg('Teruggezet naar startdata.') } }}>
+        <button className={knop + ' !text-flare'} onClick={() => { if (confirm(cloud.email ? 'Alles terugzetten naar de startdata? Je wijzigingen gaan verloren, ook in de cloud en op je andere apparaten.' : 'Alles terugzetten naar de startdata? Je wijzigingen gaan verloren.')) { actions.reset(); setMsg('Teruggezet naar startdata.') } }}>
           <RotateCcw size={16} /> Terug naar startdata
         </button>
         {hq && (
           <>
-            <button className={knop} onClick={async () => setAuto(await hq.autostartSet(!auto))} role="switch" aria-checked={auto}>
-              <Power size={16} /> Starten met de computer <span className={`ml-auto text-xs ${auto ? 'glow-text' : 'text-dim'}`}>{auto ? 'AAN' : 'UIT'}</span>
+            <button className={knop} disabled={!auto.kan} onClick={async () => setAuto(await hq.autostartSet(!auto.aan))} role="switch" aria-checked={auto.aan}>
+              <Power size={16} /> Starten met de computer <span className={`ml-auto text-xs ${auto.aan ? 'glow-text' : 'text-dim'}`}>{!auto.kan ? 'ALLEEN GEÏNSTALLEERD' : auto.aan ? 'AAN' : 'UIT'}</span>
             </button>
             <button className={knop} onClick={() => hq.fullscreen()}><Maximize size={16} /> Volledig scherm <span className="ml-auto text-xs text-dim">F11</span></button>
-            <p className="px-1 text-[11px] text-dim">Ctrl+Shift+Spatie haalt Levi HQ overal naar voren.</p>
+            <p className="px-1 text-[11px] leading-relaxed text-dim">
+              {info && !info.sneltoets
+                ? <span className="text-flare">Ctrl+Shift+Spatie is al in gebruik door een ander programma en werkt daardoor niet.</span>
+                : 'Ctrl+Shift+Spatie opent overal de opdrachtbalk.'}
+              {info?.vak && ' Sluiten verbergt Levi HQ in het systeemvak; echt stoppen kan met Ctrl+Q.'}
+              {info && ` Versie ${info.versie}.`}
+            </p>
           </>
         )}
         <p role="status" className="min-h-5 pt-1 text-xs text-white">{msg}</p>

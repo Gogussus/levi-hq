@@ -45,7 +45,7 @@ export default function Obsidian() {
       <form onSubmit={vang} className="panel flex items-center gap-2 p-2">
         <span className="glow-text pl-2">&gt;</span>
         <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Snel naar Inbox.md…" aria-label="Naar Obsidian Inbox"
-          className="h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-dim" />
+          className="kaal h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-dim" />
         <button type="button" onClick={() => setAlsTaak((v) => !v)} aria-pressed={alsTaak}
           className={`h-10 rounded-[4px] border px-3 text-xs ${alsTaak ? 'border-white text-white' : 'border-line text-mute'}`}>{alsTaak ? 'taak' : 'notitie'}</button>
         <button type="submit" disabled={!tekst.trim()} className="h-10 rounded-[4px] bg-blood px-4 text-xs font-bold uppercase tracking-widest text-white disabled:opacity-30">Zet erin</button>

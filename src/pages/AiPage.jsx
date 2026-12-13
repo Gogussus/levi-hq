@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUp, RotateCw } from 'lucide-react'
+import { ArrowUp, ExternalLink, RotateCw } from 'lucide-react'
 import { aiUrl } from '../components/Command.jsx'
 
 // Claude en ChatGPT ingebouwd, met je eigen login en abonnement. Alleen in de desktop-app.
@@ -12,16 +12,19 @@ export default function AiPage({ zichtbaar, prompt }) {
 
   const stuur = (doel, t) => {
     if (!t.trim()) return
-    for (const d of doel === 'beide' ? ['claude', 'chatgpt'] : [doel]) refs[d].current?.loadURL(aiUrl(d, t.trim()))
+    for (const d of doel === 'beide' ? ['claude', 'chatgpt'] : [doel]) refs[d].current?.loadURL(aiUrl(d, t.trim())).catch(() => {})
     if (doel !== 'beide') setTab(doel)
   }
   useEffect(() => {
     if (!prompt) return
-    setTab(prompt.doel)
-    // Bij de eerste keer is het venster nog niet klaar: even wachten.
-    const wv = refs[prompt.doel].current
-    const go = () => wv?.loadURL(aiUrl(prompt.doel, prompt.tekst))
-    try { go() } catch { wv?.addEventListener('dom-ready', go, { once: true }) }
+    const doelen = prompt.doel === 'beide' ? ['claude', 'chatgpt'] : [prompt.doel]
+    setTab(doelen[0])
+    for (const d of doelen) {
+      // Bij de eerste keer is het venster nog niet klaar: even wachten.
+      const wv = refs[d].current
+      const go = () => wv?.loadURL(aiUrl(d, prompt.tekst)).catch(() => {})
+      try { go() } catch { wv?.addEventListener('dom-ready', go, { once: true }) }
+    }
   }, [prompt]) // eslint-disable-line
 
   return (
@@ -29,7 +32,7 @@ export default function AiPage({ zichtbaar, prompt }) {
       <form onSubmit={(e) => { e.preventDefault(); stuur(tab, tekst); setTekst('') }} className="panel flex items-center gap-2 p-2">
         <span className="glow-text pl-2">&gt;</span>
         <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Prompt…" aria-label="Prompt"
-          className="h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-dim" />
+          className="kaal h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-dim" />
         <button type="button" onClick={() => { stuur('beide', tekst); setTekst('') }} disabled={!tekst.trim()}
           className="h-10 rounded-[4px] border border-line px-3 text-xs text-mute hover:text-white disabled:opacity-30">naar beide</button>
         <button type="submit" disabled={!tekst.trim()} aria-label="Versturen" className="grid h-10 w-10 place-items-center rounded-[4px] bg-blood text-white disabled:opacity-30"><ArrowUp size={18} /></button>
@@ -39,7 +42,9 @@ export default function AiPage({ zichtbaar, prompt }) {
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
             className={`h-9 rounded-[4px] border px-4 text-xs uppercase tracking-widest ${tab === id ? 'glow-box glow-text font-bold' : 'border-line text-mute hover:text-white'}`}>{l}</button>
         ))}
-        <button onClick={() => refs[tab].current?.reload()} aria-label="Vernieuwen" className="ml-auto grid h-9 w-9 place-items-center text-mute hover:text-white"><RotateCw size={15} /></button>
+        <span className="ml-auto hidden text-[11px] text-dim lg:inline">Lukt inloggen hier niet? Log in met e-mail en code, of open in je browser.</span>
+        <button onClick={() => window.hq?.web(refs[tab].current?.getURL?.() || TABS.find((t) => t[0] === tab)[2])} title="Open in je browser" aria-label="Open in je browser" className="ml-auto grid h-9 w-9 place-items-center text-mute hover:text-white lg:ml-0"><ExternalLink size={15} /></button>
+        <button onClick={() => refs[tab].current?.reload()} title="Vernieuwen" aria-label="Vernieuwen" className="grid h-9 w-9 place-items-center text-mute hover:text-white"><RotateCw size={15} /></button>
       </div>
       <div className="panel relative min-h-0 flex-1 overflow-hidden">
         {TABS.map(([id, , url]) => (

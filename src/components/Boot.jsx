@@ -13,7 +13,7 @@ export default function Boot() {
   })
   const [n, setN] = useState(0)
   const regels = [
-    'LEVI HQ // v1.0',
+    'LEVI HQ // v1.1',
     'geheugen laden ................ OK',
     `taken ${data.taken.length} · betalingen ${data.betalingen.length} · projecten ${data.projecten.length}`,
     'signaal kalibreren ............ OK',

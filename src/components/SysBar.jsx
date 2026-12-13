@@ -15,8 +15,9 @@ export default function SysBar() {
     tik()
     const iv = setInterval(tik, 2000)
     navigator.getBattery?.().then((b) => {
-      const zet = () => leeft && setBat({ pct: Math.round(b.level * 100), laadt: b.charging })
-      zet(); b.addEventListener('levelchange', zet); b.addEventListener('chargingchange', zet)
+      // Een pc zonder accu meldt zich als 100% en opladend: dan niets tonen.
+      const zet = () => leeft && setBat(b.charging && b.level === 1 && b.chargingTime === 0 ? null : { pct: Math.round(b.level * 100), laadt: b.charging })
+      zet(); b.addEventListener('levelchange', zet); b.addEventListener('chargingchange', zet); b.addEventListener('chargingtimechange', zet)
     }).catch(() => {})
     return () => { leeft = false; clearInterval(iv) }
   }, []) // eslint-disable-line

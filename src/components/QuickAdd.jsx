@@ -7,7 +7,7 @@ const CATS = ['school', 'werk', 'geld', 'project', 'privé']
 const SOORTEN = [['taak', 'taak'], ['afspraak', 'afspraak'], ['betaling', 'betaling']]
 const veld = 'h-11 w-full rounded-[4px] border border-line bg-black px-3 text-base text-white outline-none focus:border-white'
 
-export default function QuickAdd({ open, onClose, defaultCat }) {
+export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
   const { data, today, actions } = useStore()
   const [titel, setTitel] = useState('')
   const [soort, setSoort] = useState('taak')
@@ -20,26 +20,29 @@ export default function QuickAdd({ open, onClose, defaultCat }) {
 
   useEffect(() => {
     if (!open) return
-    setTitel(''); setSoort('taak'); setCat(defaultCat); setDatum(today)
-    setProject(''); setTijd(''); setBedrag(''); setHerhaling('geen')
-  }, [open]) // eslint-disable-line
+    const b = bewerk
+    setTitel(b?.titel || ''); setSoort(b?.soort || 'taak'); setCat(b ? (b.soort === 'betaling' ? 'privé' : b.categorie || 'privé') : defaultCat); setDatum(b ? b.datum || '' : today)
+    setProject(b?.project || ''); setTijd(b?.tijd || ''); setBedrag(b?.bedrag != null ? String(b.bedrag).replace('.', ',') : ''); setHerhaling(b?.herhaling || 'geen')
+  }, [open, bewerk]) // eslint-disable-line
 
   const opslaan = (e) => {
     e.preventDefault()
     const t = titel.trim()
     if (!t) return
-    if (soort === 'betaling') {
-      actions.add('betalingen', { titel: t, bedrag: parseFloat(bedrag.replace(',', '.')) || 0, vervaldatum: datum || null, betaald: false, herhaling })
-    } else if (soort === 'afspraak') {
-      actions.add('afspraken', { titel: t, categorie: cat, datum: datum || today, tijd, klaar: false })
-    } else {
-      actions.add('taken', { titel: t, categorie: cat, datum: datum || null, klaar: false, project: project || null })
-    }
+    const [lijst, item] = soort === 'betaling'
+      ? ['betalingen', { titel: t, bedrag: parseFloat(bedrag.replace(',', '.')) || 0, vervaldatum: datum || null, herhaling }]
+      : soort === 'afspraak'
+        ? ['afspraken', { titel: t, categorie: cat, datum: datum || today, tijd }]
+        : ['taken', { titel: t, categorie: cat, datum: datum || null, project: cat === 'project' || cat === 'school' ? project || null : null }]
+    const af = soort === 'betaling' ? { betaald: !!bewerk?.klaar } : { klaar: !!bewerk?.klaar }
+    if (!bewerk) actions.add(lijst, { ...item, ...af })
+    else if (bewerk.lijst === lijst) actions.update(lijst, bewerk.id, item)
+    else actions.verplaats(bewerk.lijst, bewerk.id, lijst, { ...item, ...af })
     onClose()
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Snel toevoegen">
+    <Modal open={open} onClose={onClose} title={bewerk ? 'Bewerken' : 'Snel toevoegen'}>
       <form onSubmit={opslaan} className="space-y-4 p-4">
         <input autoFocus value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="Wat moet er gebeuren?"
           aria-label="Titel" enterKeyHint="done" autoComplete="off" className={veld + ' h-12'} />
@@ -70,6 +73,7 @@ export default function QuickAdd({ open, onClose, defaultCat }) {
             <Chip active={datum === today} onClick={() => setDatum(today)}>vandaag</Chip>
             <Chip active={datum === addDays(today, 1)} onClick={() => setDatum(addDays(today, 1))}>morgen</Chip>
             <Chip active={datum === addDays(today, 7)} onClick={() => setDatum(addDays(today, 7))}>+1 week</Chip>
+            {soort === 'taak' && <Chip active={!datum} onClick={() => setDatum('')}>geen</Chip>}
             <input type="date" value={datum} onChange={(e) => setDatum(e.target.value)} aria-label="Datum kiezen"
               className={veld + ' !h-10 !w-auto min-w-[9.5rem] flex-1 !text-sm'} />
           </div>
@@ -89,8 +93,13 @@ export default function QuickAdd({ open, onClose, defaultCat }) {
 
         <button type="submit" disabled={!titel.trim()}
           className="h-12 w-full rounded-[4px] bg-blood text-sm font-bold uppercase tracking-widest text-white shadow-[0_0_24px_-6px_rgba(225,6,0,.8)] transition-opacity disabled:opacity-30 disabled:shadow-none">
-          Toevoegen
+          {bewerk ? 'Opslaan' : 'Toevoegen'}
         </button>
+        {bewerk && (
+          <button type="button" onClick={() => { actions.remove(bewerk); onClose() }} className="h-10 w-full rounded-[4px] border border-line text-xs uppercase tracking-widest text-mute hover:border-flare hover:text-flare">
+            Verwijderen
+          </button>
+        )}
       </form>
     </Modal>
   )

@@ -100,7 +100,8 @@ export function ItemRow({ it, showCat = false }) {
           {it.klaar && <Check size={13} strokeWidth={3} />}
         </span>
       </button>
-      <div className={`min-w-0 flex-1 py-2 text-[13px] leading-snug sm:text-sm ${titel}`}>
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('hq:bewerk', { detail: it }))} title="Bewerken"
+        className={`min-w-0 flex-1 cursor-text py-2 text-left text-[13px] leading-snug sm:text-sm ${titel}`}>
         <span className="line-clamp-2">
           {it.titel}
           {it.voorbeeld && <Vb />}
@@ -110,7 +111,7 @@ export function ItemRow({ it, showCat = false }) {
             {it.soort === 'betaling' ? `betaling${it.herhaling && it.herhaling !== 'geen' ? ' · ' + it.herhaling : ''}` : it.soort === 'afspraak' ? `afspraak · ${it.categorie}` : it.categorie}
           </span>
         )}
-      </div>
+      </button>
       <div className={`shrink-0 pl-2 text-right text-xs tabular-nums ${it.klaar ? 'text-dim' : meta}`}>
         {it.soort === 'betaling' && <div className="text-[13px] font-medium">{euro(it.bedrag)}</div>}
         <div>{st === 'klaar' ? (it.soort === 'betaling' ? 'betaald' : 'klaar') : st === 'geweest' ? 'geweest' : wanneer}</div>
@@ -134,7 +135,7 @@ export function ItemList({ items, showCat, leeg = 'Niets.' }) {
   )
 }
 
-export function Modal({ open, onClose, title, children }) {
+export function Modal({ open, onClose, title, children, breed = false }) {
   useEffect(() => {
     if (!open) return
     const esc = (e) => e.key === 'Escape' && onClose()
@@ -148,7 +149,7 @@ export function Modal({ open, onClose, title, children }) {
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}
           onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
           <motion.div role="dialog" aria-modal="true" aria-label={title}
-            className="panel w-full max-w-lg !bg-[#0a0a0a] shadow-[0_0_60px_-20px_rgba(225,6,0,.5)]"
+            className={`panel w-full ${breed ? 'max-w-2xl' : 'max-w-lg'} max-h-[calc(100dvh-24px)] overflow-y-auto !bg-[#0a0a0a] shadow-[0_0_60px_-20px_rgba(225,6,0,.5)] md:max-h-[84vh]`}
             initial={{ y: -14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -10, opacity: 0 }} transition={{ duration: 0.18 }}>
             <header className="flex items-center justify-between border-b border-line py-1 pl-4 pr-1">
               <h2 className="label"><span className="text-flare">&gt;</span> {title}</h2>
