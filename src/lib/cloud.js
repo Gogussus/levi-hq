@@ -3,7 +3,8 @@
 // zit in row level security (zie supabase/schema.sql). Zet hier NOOIT de service_role key.
 import { LIJSTEN } from './sync.js'
 
-const VAST = { url: '', key: '' } // vul in om op elk apparaat alleen nog te hoeven inloggen
+// Vast ingesteld, zodat je op elk apparaat alleen nog hoeft in te loggen. Dit is de openbare (publishable) sleutel.
+const VAST = { url: 'https://bbyyleczaodkwbqepkqf.supabase.co', key: 'sb_publishable_x4k5X59PZR_R9nq33hNKHg_xA2oGZuV' }
 const KEY = 'levi-hq:cloud'
 
 export const leesConfig = () => {
