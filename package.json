@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
-    "preview": "vite preview --host"
+    "preview": "vite preview --host",
+    "app": "npm run build && electron .",
+    "app:win": "npm run build && electron-builder --win --publish never",
+    "app:mac": "npm run build && electron-builder --mac --universal --publish never"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
@@ -18,7 +21,44 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "tailwindcss": "^4.3.5",
     "vite": "^8.4.2"
+  },
+  "description": "Levi HQ: persoonlijk dashboard",
+  "author": "Levi",
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "nl.levi.hq",
+    "productName": "Levi HQ",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "build/icon.png"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Levi-HQ-Setup.exe",
+      "shortcutName": "Levi HQ",
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": "dmg",
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "artifactName": "Levi-HQ.dmg"
+    },
+    "dmg": {
+      "title": "Levi HQ"
+    }
   }
 }
