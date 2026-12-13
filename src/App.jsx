@@ -8,6 +8,7 @@ import CloudSheet, { cloudLabel } from './components/CloudSheet.jsx'
 import { useStore } from './lib/store.jsx'
 import Boot from './components/Boot.jsx'
 import Command from './components/Command.jsx'
+import Update from './components/Update.jsx'
 import AiPage from './pages/AiPage.jsx'
 import Obsidian from './pages/Obsidian.jsx'
 import Home from './pages/Home.jsx'
@@ -165,6 +166,7 @@ export default function App() {
       <QuickAdd open={add} onClose={sluitAdd} defaultCat={cat} bewerk={bewerk} />
       <DataSheet open={dataOpen} onClose={sluitData} openCloud={openCloud} />
       <CloudSheet open={cloudOpen} onClose={sluitCloud} />
+      <Update />
       <Command open={cmd} onClose={sluitCmd} stuurAi={stuurAi} paginas={ALLES} nieuw={nieuw} />
     </MotionConfig>
   )

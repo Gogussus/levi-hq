@@ -30,4 +30,8 @@ contextBridge.exposeInMainWorld('hq', {
     ipcRenderer.on('opdracht', h)
     return () => ipcRenderer.removeListener('opdracht', h)
   },
+  updateStatus: call('update:status'),
+  updateZoek: call('update:zoek'),
+  updateHerstart: call('update:herstart'),
+  onUpdate: (fn) => ipcRenderer.on('update:status', (_, s) => fn(s)),
 })

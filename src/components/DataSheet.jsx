@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Cloud, Download, Maximize, Power, RotateCcw, Upload } from 'lucide-react'
+import { Cloud, Download, Maximize, Power, RefreshCw, RotateCcw, Upload } from 'lucide-react'
 import { useStore } from '../lib/store.jsx'
 import { Modal } from './ui.jsx'
 import { cloudLabel } from './CloudSheet.jsx'
@@ -67,6 +67,9 @@ export default function DataSheet({ open, onClose, openCloud }) {
               <Power size={16} /> Starten met de computer <span className={`ml-auto text-xs ${auto.aan ? 'glow-text' : 'text-dim'}`}>{!auto.kan ? 'ALLEEN GEÏNSTALLEERD' : auto.aan ? 'AAN' : 'UIT'}</span>
             </button>
             <button className={knop} onClick={() => hq.fullscreen()}><Maximize size={16} /> Volledig scherm <span className="ml-auto text-xs text-dim">F11</span></button>
+            <button className={knop} onClick={async () => { setMsg('Zoeken naar update…'); const u = await hq.updateZoek(); setMsg(u.fout ? 'Update mislukt: ' + u.fout : u.klaar ? 'Update klaar. Herstart om hem te gebruiken.' : 'Je hebt de nieuwste versie.') }}>
+              <RefreshCw size={16} /> Zoek update
+            </button>
             <p className="px-1 text-[11px] leading-relaxed text-dim">
               {info && !info.sneltoets
                 ? <span className="text-flare">Ctrl+Shift+Spatie is al in gebruik door een ander programma en werkt daardoor niet.</span>
