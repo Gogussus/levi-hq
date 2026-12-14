@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, NotebookPen, Plus, TerminalSquare } from 'lucide-react'
+import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, NotebookPen, Plus, TerminalSquare } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
@@ -17,6 +17,7 @@ import Obsidian from './pages/Obsidian.jsx'
 import Home from './pages/Home.jsx'
 import ListPage from './pages/ListPage.jsx'
 import Projects from './pages/Projects.jsx'
+import Inrichten from './pages/Inrichten.jsx'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: House },
@@ -28,7 +29,8 @@ const NAV = [
 // Alleen in de desktop-app: ingebouwde AI en de Obsidian-kluis.
 const hq = typeof window !== 'undefined' ? window.hq : null
 const EXTRA = hq ? [{ id: 'ai', label: 'AI', icon: Bot }, { id: 'obsidian', label: 'Obsidian', icon: NotebookPen }] : []
-const ALLES = [...NAV, ...EXTRA]
+// De inrichtgids staat op de pc in het menu; op de telefoon open je hem vanaf Home.
+const ALLES = [...NAV, ...EXTRA, { id: 'inrichten', label: 'Inrichten', icon: ListChecks }]
 const lees = () => {
   const id = window.location.hash.replace(/^#\/?/, '')
   return ALLES.some((n) => n.id === id) ? id : 'home'
@@ -85,6 +87,12 @@ export default function App() {
     const on = (e) => { setBewerk(e.detail); setAdd(true) }
     window.addEventListener('hq:bewerk', on)
     return () => window.removeEventListener('hq:bewerk', on)
+  }, [])
+  // Knoppen in de inrichtgids openen de bijbehorende vensters.
+  useEffect(() => {
+    const on = (e) => ({ cloud: () => setCloudOpen(true), agenda: () => setAgendaOpen(true), data: () => setDataOpen(true), opdracht: () => setCmd(true) })[e.detail]?.()
+    window.addEventListener('hq:open', on)
+    return () => window.removeEventListener('hq:open', on)
   }, [])
   // Ctrl+Shift+Spatie (overal op de computer) opent meteen de opdrachtbalk.
   useEffect(() => hq?.opOpdracht(() => { setAdd(false); setDataOpen(false); setCloudOpen(false); setCmd(true) }), [])
@@ -163,6 +171,7 @@ export default function App() {
             {page === 'geld' && <ListPage cat="geld" titel="geld" />}
             {page === 'projecten' && <Projects />}
             {page === 'obsidian' && <Obsidian />}
+            {page === 'inrichten' && <Inrichten />}
           </div>
           {aiOoit && <AiPage zichtbaar={page === 'ai'} prompt={prompt} />}
         </main>

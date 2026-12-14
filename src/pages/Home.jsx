@@ -5,6 +5,7 @@ import SysBar from '../components/SysBar.jsx'
 import Tijd from '../components/Tijd.jsx'
 import { CountUp, ItemList, Panel, Scramble } from '../components/ui.jsx'
 import { useStore } from '../lib/store.jsx'
+import { gidsStand } from './Inrichten.jsx'
 import { alles, sorteer, status } from '../lib/items.js'
 import { addDays, dagKort, euro, fmtLang, parse, rel } from '../lib/dates.js'
 
@@ -29,7 +30,8 @@ function Tegel({ label, value, sub, alarm, href, format, i = 0 }) {
 }
 
 export default function Home() {
-  const { data, today } = useStore()
+  const { data, today, cloud } = useStore()
+  const gids = useMemo(() => gidsStand(data, cloud), [data, cloud])
   const [dag, setDag] = useState(null)
   const eind = addDays(today, 6)
   const gekozen = dag && dag >= today && dag <= eind ? dag : today
@@ -77,6 +79,13 @@ export default function Home() {
           <p className="mt-1.5 line-clamp-2 text-[13px] text-mute md:text-sm">{focus}</p>
         </div>
       </section>
+
+      {gids.gedaan < gids.totaal && (
+        <a href="#/inrichten" className="panel glow-box flex min-h-14 items-center justify-between gap-4 px-4 py-3 text-sm hover:border-white/40">
+          <span><span className="text-flare">▸</span> <span className="font-bold text-white">Richt je HQ in</span> <span className="text-mute">— stap voor stap je hele leven erin</span></span>
+          <span className="num shrink-0 text-flare">{gids.gedaan}/{gids.totaal}</span>
+        </a>
+      )}
 
       <Tijd />
       <SysBar />
