@@ -5,6 +5,7 @@ import { CountUp, ItemList } from '../components/ui.jsx'
 import { PageHead } from './ListPage.jsx'
 import { useStore } from '../lib/store.jsx'
 import { sorteer, vanTaak } from '../lib/items.js'
+import { beslissingen } from '../lib/team.js'
 import { diff, fmt, over, parse, rel } from '../lib/dates.js'
 
 const STATUS = ['loopt', 'wacht', 'klaar']
@@ -42,7 +43,7 @@ const Weg = ({ onClick, wat }) => (
   <button onClick={onClick} aria-label={`${wat} verwijderen`} className="ml-auto grid h-6 w-6 shrink-0 place-items-center text-dim opacity-0 hover:text-flare focus-visible:opacity-100 group-hover/r:opacity-100 [@media(hover:none)]:opacity-60"><X size={13} /></button>
 )
 
-function Project({ p, taken, startOpen, i = 0 }) {
+function Project({ p, taken, startOpen, i = 0, vanTeam = null }) {
   const { today, actions } = useStore()
   const [open, setOpen] = useState(startOpen)
   const [hernoem, setHernoem] = useState(null)
@@ -63,6 +64,7 @@ function Project({ p, taken, startOpen, i = 0 }) {
           <div className="mt-1 text-[11px] uppercase tracking-widest text-mute">
             {p.status || 'loopt'}
             {volgende.length > 0 && <> · <span className="normal-case tracking-normal text-white/70">{volgende[0]}</span></>}
+            {vanTeam?.open.length > 0 && <> · <span className="glow-text">{vanTeam.open.length} beslissing{vanTeam.open.length === 1 ? '' : 'en'}</span></>}
             {nodig.length > 0 && <> · <span className={urgent ? 'glow-text' : ''}>{nodig.length} van jou nodig</span></>}
           </div>
         </div>
@@ -76,6 +78,14 @@ function Project({ p, taken, startOpen, i = 0 }) {
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22 }} className="overflow-hidden">
+            {vanTeam && (
+              <a href="#/team" className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line px-4 py-2.5 text-[13px] hover:bg-white/[0.035]">
+                <span className="label !text-flare">Agentteam</span>
+                <span className={vanTeam.open.length ? 'glow-text font-bold' : 'text-mute'}>{vanTeam.open.length} van jou nodig</span>
+                {vanTeam.volgende[0] && <span className="min-w-0 truncate text-white/75">volgende: {vanTeam.volgende[0].tekst}</span>}
+                {vanTeam.gedaan[0] && <span className="min-w-0 truncate text-mute">gedaan: {vanTeam.gedaan[0].tekst}</span>}
+              </a>
+            )}
             <div className="grid gap-px border-t border-line bg-white/[0.12] sm:grid-cols-2">
               <Blok titel="Volgende" n={volgende.length}>
                 <ul className="space-y-1 text-[13px]">
@@ -168,6 +178,9 @@ export default function Projects() {
   const nodig = data.projecten.reduce((s, p) => s + (p.status === 'klaar' ? 0 : p.vanJouNodig?.length || 0), 0)
   // Lopende projecten eerst, afgeronde onderaan.
   const projecten = [...data.projecten].sort((a, b) => (a.status === 'klaar') - (b.status === 'klaar'))
+  // Het project waar het agentteam voor werkt krijgt een regel met de stand van het team (alleen tonen, niets overschrijven).
+  const teamProject = (data.team?.project || '').toLowerCase()
+  const teamInfo = data.team ? { open: beslissingen(data.team, data.antwoorden).open, volgende: data.team.volgende, gedaan: data.team.gedaan } : null
   const leegProject = (p) => !(p.gedaan?.length || p.volgende?.length || p.vanJouNodig?.length || p.klaarOp)
   const maak = (e) => {
     e.preventDefault()
@@ -190,7 +203,7 @@ export default function Projects() {
       )}
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {projecten.map((p, i) => (
-          <Project key={p.id} i={i} p={p} startOpen={!leegProject(p) && p.status !== 'klaar'} taken={taken.filter((t) => t.project === p.id)} />
+          <Project key={p.id} i={i} p={p} startOpen={!leegProject(p) && p.status !== 'klaar'} taken={taken.filter((t) => t.project === p.id)} vanTeam={teamProject && p.naam.toLowerCase().includes(teamProject) ? teamInfo : null} />
         ))}
       </div>
       <form onSubmit={maak} className="panel flex items-center gap-2 p-2">

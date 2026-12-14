@@ -5,6 +5,7 @@ import { vinkHerhalend } from './items.js'
 import { LIJSTEN, allesVuil, legeMeta, naPush, pasToe, stempel, teDuwen } from './sync.js'
 import * as agenda from './agenda.js'
 import { verwerkLive, voegSamen } from './chats.js'
+import { isNieuwer, zetAntwoord } from './team.js'
 import { bewaarConfig, controleerConfig, duw, foutTekst, haalClient, haalOp, leesConfig, luister } from './cloud.js'
 
 const KEY = 'levi-hq:v1'
@@ -29,6 +30,9 @@ const laad = () => {
   return { data: data || start(), meta: meta || legeMeta() }
 }
 const isChat = (p) => p?.soort === 'chat'
+const isTeam = (p) => p?.soort === 'team'
+// Regels in de projectenlijst die geen project zijn (AI-gesprekken en het agentteam): die blijven altijd bewaard.
+const isExtra = (p) => isChat(p) || isTeam(p)
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 const Ctx = createContext(null)
@@ -189,16 +193,31 @@ export function StoreProvider({ children }) {
       const d = normaliseer(obj)
       if (!d) return false
       // Staan er geen AI-gesprekken in het bestand, dan blijven die van nu bewaard.
-      muteer((s) => (Array.isArray(obj.chats) ? d : { ...d, projecten: [...d.projecten, ...s.projecten.filter(isChat)] }))
+      muteer((s) => ({ ...d, projecten: [...d.projecten.filter((p) => !isTeam(p)), ...s.projecten.filter(Array.isArray(obj.chats) ? isTeam : isExtra)] }))
       return true
     },
     // Je prompts en ideeën blijven staan, ook als je de rest terugzet.
-    reset() { muteer((s) => { const d = start(); return { ...d, projecten: [...d.projecten, ...s.projecten.filter(isChat)] } }) },
+    reset() { muteer((s) => { const d = start(); return { ...d, projecten: [...d.projecten, ...s.projecten.filter(isExtra)] } }) },
     // Gesprekken uit een export van Claude of ChatGPT samenvoegen met wat er al staat.
     chatsImport(nieuw) {
       const r = voegSamen(ref.current.data.projecten.filter(isChat), nieuw)
       muteer((s) => ({ ...s, projecten: [...s.projecten.filter((p) => !isChat(p)), ...r.lijst] }))
       return r
+    },
+    // Agentteam: de stand uit team.json (alleen als die nieuwer is) en jouw antwoorden, in één regel die meesynchroniseert.
+    teamZet(team) {
+      const oud = ref.current.data.projecten.find(isTeam)
+      if (!isNieuwer(team, oud?.team)) return false
+      muteer((s) => ({ ...s, projecten: s.projecten.some(isTeam) ? s.projecten.map((p) => (isTeam(p) ? { ...p, team } : p)) : [...s.projecten, { id: 'agentteam', soort: 'team', naam: 'Agentteam', team, antwoorden: [] }] }))
+      return true
+    },
+    teamAntwoord(id, keuze) {
+      muteer((s) => {
+        const rij = s.projecten.find(isTeam)
+        if (!rij) return s
+        const nieuw = zetAntwoord(rij.antwoorden || [], rij.team, id, keuze)
+        return nieuw === (rij.antwoorden || []) ? s : { ...s, projecten: s.projecten.map((p) => (isTeam(p) ? { ...p, antwoorden: nieuw } : p)) }
+      })
     },
     // Live: wat het Claude- of ChatGPT-venster in HQ laat zien bijwerken in het overzicht.
     chatsLive(bron, snap) {
@@ -249,7 +268,7 @@ export function StoreProvider({ children }) {
 
   const wacht = Object.keys(staat.meta.vuil).length
   // Schermen zien projecten en AI-gesprekken als twee aparte lijsten.
-  const zicht = useMemo(() => ({ ...staat.data, projecten: staat.data.projecten.filter((p) => !isChat(p)), chats: staat.data.projecten.filter(isChat) }), [staat.data])
+  const zicht = useMemo(() => { const t = staat.data.projecten.find(isTeam); return { ...staat.data, projecten: staat.data.projecten.filter((p) => !isExtra(p)), chats: staat.data.projecten.filter(isChat), team: t?.team || null, antwoorden: t?.antwoorden || [] } }, [staat.data])
   const waarde = useMemo(() => ({ data: zicht, today, actions, cloud: { ...cloud, wacht }, cloudActions }), [zicht, today, actions, cloud, wacht, cloudActions])
   return <Ctx.Provider value={waarde}>{children}</Ctx.Provider>
 }

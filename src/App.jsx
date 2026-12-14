@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, MessagesSquare, NotebookPen, Plus, TerminalSquare, User } from 'lucide-react'
+import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, MessagesSquare, NotebookPen, Plus, TerminalSquare, User, Users } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
@@ -19,6 +19,8 @@ import ListPage from './pages/ListPage.jsx'
 import Projects from './pages/Projects.jsx'
 import Inrichten from './pages/Inrichten.jsx'
 import AiWerk from './pages/AiWerk.jsx'
+import Team from './pages/Team.jsx'
+import { alsBestand, leesTeam } from './lib/team.js'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: House },
@@ -32,7 +34,7 @@ const NAV = [
 const hq = typeof window !== 'undefined' ? window.hq : null
 const EXTRA = hq ? [{ id: 'ai', label: 'AI', icon: Bot }, { id: 'obsidian', label: 'Obsidian', icon: NotebookPen }] : []
 // De inrichtgids staat op de pc in het menu; op de telefoon open je hem vanaf Home.
-const ALLES = [...NAV, ...EXTRA, { id: 'aiwerk', label: 'AI-werk', icon: MessagesSquare }, { id: 'inrichten', label: 'Inrichten', icon: ListChecks }]
+const ALLES = [...NAV, ...EXTRA, { id: 'aiwerk', label: 'AI-werk', icon: MessagesSquare }, { id: 'team', label: 'Team', icon: Users }, { id: 'inrichten', label: 'Inrichten', icon: ListChecks }]
 const lees = () => {
   const id = window.location.hash.replace(/^#\/?/, '')
   return ALLES.some((n) => n.id === id) ? id : 'home'
@@ -46,7 +48,7 @@ export default function App() {
   const [cloudOpen, setCloudOpen] = useState(false)
   const [bewerk, setBewerk] = useState(null)
   const [agendaOpen, setAgendaOpen] = useState(false)
-  const { cloud, actions } = useStore()
+  const { cloud, actions, data } = useStore()
   const [melding, setMelding] = useState('')
   // Korte melding onderin (bijvoorbeeld als iets in je agenda niet lukt).
   useEffect(() => {
@@ -63,6 +65,16 @@ export default function App() {
     window.addEventListener('focus', haal)
     return () => { clearTimeout(eerst); clearInterval(iv); window.removeEventListener('focus', haal) }
   }, []) // eslint-disable-line
+  // Agentteam (desktop): team.json inlezen bij starten, elke minuut en bij terugkomen in de app.
+  useEffect(() => {
+    if (!hq?.teamLees) return
+    const lees = () => { if (!document.hidden) hq.teamLees().then((j) => { const t = leesTeam(j); if (t) actions.teamZet(t) }).catch(() => {}) }
+    const eerst = setTimeout(lees, 3000), iv = setInterval(lees, 60000)
+    window.addEventListener('focus', lees); window.addEventListener('hq:team', lees)
+    return () => { clearTimeout(eerst); clearInterval(iv); window.removeEventListener('focus', lees); window.removeEventListener('hq:team', lees) }
+  }, []) // eslint-disable-line
+  // Jouw antwoorden (ook die je op je telefoon gaf en via de cloud binnenkomen) naar antwoorden.json.
+  useEffect(() => { if (hq?.teamSchrijf && data.team) hq.teamSchrijf(alsBestand(data.antwoorden)).catch(() => {}) }, [data.antwoorden, data.team])
   const [aiOoit, setAiOoit] = useState(false)
   const [prompt, setPrompt] = useState(null)
   useEffect(() => { if (page === 'ai') setAiOoit(true) }, [page])
@@ -179,6 +191,7 @@ export default function App() {
             {page === 'projecten' && <Projects />}
             {page === 'obsidian' && <Obsidian />}
             {page === 'inrichten' && <Inrichten />}
+            {page === 'team' && <Team />}
             {page === 'aiwerk' && <AiWerk stuurAi={stuurAi} openChat={openChat} />}
           </div>
           {aiOoit && <AiPage zichtbaar={page === 'ai'} prompt={prompt} />}

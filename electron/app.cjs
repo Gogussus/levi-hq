@@ -172,6 +172,38 @@ ipcMain.handle('vault:capture', (_, { tekst, taak }) => {
     return true
   } catch { return false }
 })
+// Agentteam: één map die je zelf kiest. HQ leest daar alleen team.json en schrijft alleen antwoorden.json.
+ipcMain.handle('team:get', () => cfg().team || null)
+ipcMain.handle('team:pick', async () => {
+  const r = await dialog.showOpenDialog(win, { title: 'Kies de map van je agentteam', properties: ['openDirectory'] })
+  if (r.canceled || !r.filePaths[0]) return cfg().team || null
+  cfgSet({ team: r.filePaths[0] })
+  return r.filePaths[0]
+})
+ipcMain.handle('team:los', () => { cfgSet({ team: null }); return true })
+ipcMain.handle('team:lees', () => {
+  const map = cfg().team
+  if (!map) return null
+  try {
+    const f = path.join(path.resolve(map), 'team.json')
+    if (fs.statSync(f).size > 1024 * 1024) return null
+    return JSON.parse(fs.readFileSync(f, 'utf8'))
+  } catch { return null }
+})
+ipcMain.handle('team:schrijf', (_, antwoorden) => {
+  const map = cfg().team
+  if (!map || !Array.isArray(antwoorden) || antwoorden.length > 200) return false
+  const schoon = antwoorden.filter((a) => a && typeof a.id === 'string' && /^[a-z0-9-]{1,60}$/.test(a.id) && typeof a.keuze === 'string')
+    .map((a) => ({ id: a.id, keuze: a.keuze.slice(0, 24), op: String(a.op || '').slice(0, 30), notitie: String(a.notitie || '').slice(0, 300) }))
+  try {
+    const doel = path.join(path.resolve(map), 'antwoorden.json'), tekst = JSON.stringify(schoon, null, 2) + '\n'
+    try { if (fs.readFileSync(doel, 'utf8') === tekst) return true } catch {}
+    // Eerst naar een tijdelijk bestand, dan hernoemen: de agents lezen nooit een half bestand.
+    const tmp = doel + '.tmp'
+    fs.writeFileSync(tmp, tekst); fs.renameSync(tmp, doel)
+    return true
+  } catch { return false }
+})
 // Volledige AI-gesprekken als notities in de kluis: Levi HQ/AI-archief/<Claude|ChatGPT>/<naam>.md
 ipcMain.handle('vault:archief', (_, items) => {
   if (!cfg().vault || !Array.isArray(items)) return { ok: false, aantal: 0 }
