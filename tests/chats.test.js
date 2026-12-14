@@ -66,3 +66,30 @@ test('notitie voor Obsidian en groepen op tijd', () => {
   const g = groepeer([{ id: 1, gewijzigd: '2026-12-13T00:00:00Z' }, { id: 2, gewijzigd: '2026-11-25T00:00:00Z' }, { id: 3, gewijzigd: '2026-05-01T00:00:00Z' }, { id: 4, gewijzigd: '2026-12-13T00:00:00Z', status: 'klaar' }, { id: 5, gewijzigd: '2026-12-13T00:00:00Z', weg: true }], nu)
   assert.deepEqual([g.week, g.maand, g.eerder, g.klaar].map((x) => x.map((c) => c.id)), [[1], [2], [3], [4]])
 })
+
+import { verwerkLive } from '../src/lib/chats.js'
+test('live meelezen: zijbalk vult het overzicht, open gesprek krijgt je vragen, niets verandert zonder nieuws', () => {
+  const nu = '2026-12-14T09:00:00.000Z'
+  const snap = { host: 'claude.ai', open: 'aaaa-1111-bbbb-2222', titel: 'Scriptie opzet - Claude', lijst: [{ id: 'aaaa-1111-bbbb-2222', titel: 'Scriptie opzet' }, { id: 'cccc-3333-dddd-4444', titel: 'Brouwshop' }], prompts: ['Help met scriptie', 'En de deelvragen?'] }
+  const a = verwerkLive([], 'claude', snap, nu)
+  assert.deepEqual(a.map((x) => [x.id, x.naam, x.aantal, x.gewijzigd, x.url]), [
+    ['c-claude-aaaa-1111-bbbb-2222', 'Scriptie opzet', 2, nu, 'https://claude.ai/chat/aaaa-1111-bbbb-2222'],
+    ['c-claude-cccc-3333-dddd-4444', 'Brouwshop', 0, null, 'https://claude.ai/chat/cccc-3333-dddd-4444'],
+  ])
+  assert.equal(verwerkLive(a, 'claude', snap, '2026-12-14T09:05:00.000Z'), a) // niets nieuws: zelfde lijst, dus geen sync
+  const b = verwerkLive(a, 'claude', { ...snap, prompts: [...snap.prompts, 'Nog een vraag'] }, '2026-12-14T10:00:00.000Z')
+  assert.deepEqual([b[0].aantal, b[0].gewijzigd, b[0].prompts.length], [3, '2026-12-14T10:00:00.000Z', 3])
+})
+test('live meelezen: jouw keuzes blijven, weggehaald komt niet terug, verkeerde site wordt genegeerd', () => {
+  const mijn = [{ id: 'c-chatgpt-conv-0000-1111-2222', soort: 'chat', bron: 'chatgpt', naam: 'Oud', status: 'klaar', project: 'p1', aantal: 4, prompts: ['a'], weg: false }, { id: 'c-chatgpt-weg-0000-1111-2222', soort: 'chat', bron: 'chatgpt', naam: '', weg: true }]
+  const snap = { host: 'chatgpt.com', open: null, titel: 'ChatGPT', lijst: [{ id: 'conv-0000-1111-2222', titel: 'Nieuwe naam' }, { id: 'weg-0000-1111-2222', titel: 'Terug?' }], prompts: [] }
+  const r = verwerkLive(mijn, 'chatgpt', snap)
+  assert.deepEqual([r[0].naam, r[0].status, r[0].project, r[0].aantal], ['Nieuwe naam', 'klaar', 'p1', 4])
+  assert.deepEqual([r[1].weg, r[1].naam, r.length], [true, '', 2])
+  assert.equal(verwerkLive(mijn, 'chatgpt', { ...snap, host: 'evil.example' }), mijn)
+  assert.equal(verwerkLive(mijn, 'claude', snap), mijn)
+  assert.equal(verwerkLive(mijn, 'chatgpt', null), mijn)
+  // nieuw gesprek zonder zijbalk: titel van het tabblad, algemene titels tellen niet
+  const n = verwerkLive([], 'chatgpt', { host: 'chatgpt.com', open: 'nieuw-0000-1111-2222', titel: 'ChatGPT', lijst: [], prompts: ['Verzin een naam voor mijn crawler'] }, 'x')
+  assert.deepEqual([n[0].naam, n[0].aantal], ['Verzin een naam voor mijn crawler', 1])
+})

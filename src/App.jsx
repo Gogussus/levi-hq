@@ -66,6 +66,9 @@ export default function App() {
   const [aiOoit, setAiOoit] = useState(false)
   const [prompt, setPrompt] = useState(null)
   useEffect(() => { if (page === 'ai') setAiOoit(true) }, [page])
+  // De AI-vensters starten kort na het opstarten op de achtergrond, zodat AI-werk vanzelf bijwerkt.
+  useEffect(() => { if (!hq) return; const t = setTimeout(() => setAiOoit(true), 6000); return () => clearTimeout(t) }, [])
+  const openChat = useCallback((doel, url) => { setPrompt({ doel, url, tekst: '', n: Date.now() }); window.location.hash = '#/ai' }, [])
 
   useEffect(() => {
     const on = () => { setPage(lees()); window.scrollTo(0, 0) }
@@ -176,7 +179,7 @@ export default function App() {
             {page === 'projecten' && <Projects />}
             {page === 'obsidian' && <Obsidian />}
             {page === 'inrichten' && <Inrichten />}
-            {page === 'aiwerk' && <AiWerk stuurAi={stuurAi} />}
+            {page === 'aiwerk' && <AiWerk stuurAi={stuurAi} openChat={openChat} />}
           </div>
           {aiOoit && <AiPage zichtbaar={page === 'ai'} prompt={prompt} />}
         </main>

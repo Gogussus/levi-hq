@@ -191,13 +191,13 @@ export default function Inrichten() {
         <a href="#/ai" className={rood}>Naar AI</a>
       </>
     ) },
-    { id: 'aiwerk', titel: 'AI-werk: al je gesprekken en ideeën op één plek', tijd: '5 min + wachten op mail', hand: true, inhoud: (
+    { id: 'aiwerk', titel: 'AI-werk: al je gesprekken en ideeën op één plek', tijd: '2 min', hand: true, inhoud: (
       <>
         <p>Op <b>AI-werk</b> staat alles waar je met Claude en ChatGPT mee bezig bent en was: per gesprek de titel, de datum en je eigen vragen. Je koppelt een gesprek aan een project, vinkt het af als je klaar bent of haalt het weg.</p>
         <ol className="list-decimal space-y-1 pl-5">
-          <li>Vraag bij Claude en bij ChatGPT een <b>export</b> aan (de stappen staan op de pagina). Je krijgt een mail met een zip.</li>
-          <li>Kies die zip op de pagina AI-werk. Klaar.</li>
-          <li>Herhaal dat af en toe om bij te werken. Wat je afgerond of weggehaald hebt blijft zo.</li>
+          <li>Log één keer in bij Claude en ChatGPT op de pagina <b>AI</b>.</li>
+          <li>Klaar. Vanaf dan werkt AI-werk <b>live</b> bij met je gesprekken: de lijst vanzelf, je vragen zodra je een gesprek hier opent of voert.</li>
+          <li>Wil je ook je hele oude geschiedenis? Dat kan eenmalig met een export; de stappen staan op de pagina.</li>
         </ol>
         <p>Elke vraag die je via Levi HQ stelt en elk idee dat je bovenaan die pagina typt wordt vanzelf bewaard. Zo raak je geen prompt meer kwijt.</p>
         <a href="#/aiwerk" className={rood}>Naar AI-werk</a>

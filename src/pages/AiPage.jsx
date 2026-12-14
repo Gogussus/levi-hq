@@ -3,6 +3,7 @@ import { ArrowUp, ExternalLink, RotateCw } from 'lucide-react'
 import { aiUrl } from '../components/Command.jsx'
 import { useStore } from '../lib/store.jsx'
 import { BRIEFINGS, briefing } from '../lib/briefing.js'
+import { LEES_DOM } from '../lib/chats.js'
 
 // Claude en ChatGPT ingebouwd, met je eigen login en abonnement. Alleen in de desktop-app.
 const TABS = [['claude', 'Claude', 'https://claude.ai/new'], ['chatgpt', 'ChatGPT', 'https://chatgpt.com/']]
@@ -25,13 +26,35 @@ export default function AiPage({ zichtbaar, prompt }) {
     for (const d of doelen) {
       // Bij de eerste keer is het venster nog niet klaar: even wachten.
       const wv = refs[d].current
-      const go = () => wv?.loadURL(aiUrl(d, prompt.tekst)).catch(() => {})
+      // Een bestaand gesprek openen (alleen op de site zelf), of een nieuwe vraag stellen.
+      const doel = prompt.url && new RegExp('^https://(claude\\.ai|chatgpt\\.com)/').test(prompt.url) ? prompt.url : aiUrl(d, prompt.tekst)
+      const go = () => wv?.loadURL(doel).catch(() => {})
       try { go() } catch { wv?.addEventListener('dom-ready', go, { once: true }) }
     }
   }, [prompt]) // eslint-disable-line
 
+  // Live meelezen: bij elke paginawissel, en elke 15 seconden zolang de app in beeld is, kijken wat er
+  // in het venster staat (lijst met gesprekken en je eigen vragen). Alleen lezen wat al geladen is.
+  useEffect(() => {
+    const stop = []
+    for (const [id] of TABS) {
+      const wv = refs[id].current
+      if (!wv) continue
+      let t = 0, klaar = false
+      const lees = () => { if (!klaar || document.hidden) return; wv.executeJavaScript(LEES_DOM).then((snap) => actions.chatsLive(id, snap)).catch(() => {}) }
+      const straks = () => { clearTimeout(t); t = setTimeout(lees, 1500) }
+      const gereed = () => { klaar = true; straks() }
+      const evs = [['dom-ready', gereed], ['did-navigate', straks], ['did-navigate-in-page', straks], ['page-title-updated', straks], ['did-stop-loading', straks]]
+      evs.forEach(([e, f]) => wv.addEventListener(e, f))
+      const iv = setInterval(lees, 15000)
+      stop.push(() => { clearTimeout(t); clearInterval(iv); evs.forEach(([e, f]) => wv.removeEventListener(e, f)) })
+    }
+    return () => stop.forEach((f) => f())
+  }, []) // eslint-disable-line
+
+  // Niet in beeld: buiten het scherm parkeren (niet verbergen), zodat de vensters op de achtergrond blijven meelezen.
   return (
-    <div className={zichtbaar ? 'flex h-[calc(100dvh-7.75rem)] flex-col gap-3' : 'hidden'}>
+    <div inert={!zichtbaar} aria-hidden={!zichtbaar} className={zichtbaar ? 'flex h-[calc(100dvh-7.75rem)] flex-col gap-3' : 'pointer-events-none fixed left-[-200vw] top-0 flex h-[720px] w-[1100px] flex-col gap-3 opacity-0'}>
       <form onSubmit={(e) => { e.preventDefault(); actions.logPrompt(tab, tekst); stuur(tab, tekst); setTekst('') }} className="panel flex items-center gap-2 p-2">
         <span className="glow-text pl-2">&gt;</span>
         <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Prompt…" aria-label="Prompt"

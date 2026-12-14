@@ -11,7 +11,7 @@ const BRON = { claude: 'Claude', chatgpt: 'ChatGPT', beide: 'Claude + ChatGPT', 
 const knop = 'inline-flex h-9 items-center justify-center gap-2 rounded-[4px] border border-line px-3 text-[11px] uppercase tracking-widest text-white/85 hover:border-white/60 disabled:opacity-30'
 const rood = 'inline-flex h-10 items-center justify-center gap-2 rounded-[4px] bg-blood px-4 text-xs font-bold uppercase tracking-widest text-white shadow-[0_0_24px_-6px_rgba(225,6,0,.8)] disabled:opacity-30 disabled:shadow-none'
 const veld = 'w-full rounded-[4px] border border-line bg-black px-3 text-sm text-white outline-none placeholder:text-dim focus:border-white'
-const datum = (c) => { const d = (c.gewijzigd || c.gemaakt || '').slice(0, 10); return d ? fmt(d) + (d.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + d.slice(0, 4) : '') : '' }
+const datum = (c) => { const d = (c.gewijzigd || c.gemaakt || c.gezien || '').slice(0, 10); return d ? fmt(d) + (d.slice(0, 4) !== String(new Date().getFullYear()) ? ' ' + d.slice(0, 4) : '') : '' }
 
 // Een zip van Claude of ChatGPT (of een los conversations.json) lezen. Alleen de gesprekken worden uitgepakt.
 async function leesBestand(file) {
@@ -22,7 +22,7 @@ async function leesBestand(file) {
   return Object.values(uit).map((u) => JSON.parse(strFromU8(u)))
 }
 
-function Rij({ c, projecten, stuurAi }) {
+function Rij({ c, projecten, stuurAi, openChat: openIn }) {
   const { actions } = useStore()
   const [open, setOpen] = useState(false)
   const [gekopieerd, setGekopieerd] = useState(false)
@@ -34,7 +34,8 @@ function Rij({ c, projecten, stuurAi }) {
     eigen ? actions.remove({ lijst: 'projecten', id: c.id }) : zet({ weg: true, prompts: [], project: null })
   }
   const kopieer = async () => { try { await navigator.clipboard.writeText(c.prompts?.[0] || ''); setGekopieerd(true); setTimeout(() => setGekopieerd(false), 1500) } catch { /* geen klembord */ } }
-  const openChat = () => (hq ? hq.web(c.url) : window.open(c.url, '_blank', 'noopener'))
+  // In de app opent het gesprek in het ingebouwde venster (dan leest HQ ook mee); op de website in een tabblad.
+  const openChat = () => (hq && openIn ? openIn(c.bron, c.url) : window.open(c.url, '_blank', 'noopener'))
   const project = projecten.find((p) => p.id === c.project)
   return (
     <li className="border-b border-line/60 last:border-b-0">
@@ -74,7 +75,7 @@ function Rij({ c, projecten, stuurAi }) {
   )
 }
 
-export default function AiWerk({ stuurAi }) {
+export default function AiWerk({ stuurAi, openChat }) {
   const { data, actions } = useStore()
   const [idee, setIdee] = useState('')
   const [zoek, setZoek] = useState('')
@@ -125,7 +126,7 @@ export default function AiWerk({ stuurAi }) {
 
   // Gewone functies (geen losse componenten), anders klapt een open rij dicht bij elke wijziging.
   const groep = (titel, lijst, i) => lijst.length > 0 && (
-    <Panel key={titel} i={i} title={titel} right={lijst.length}><ul>{lijst.map((c) => <Rij key={c.id} c={c} projecten={data.projecten} stuurAi={stuurAi} />)}</ul></Panel>
+    <Panel key={titel} i={i} title={titel} right={lijst.length}><ul>{lijst.map((c) => <Rij key={c.id} c={c} projecten={data.projecten} stuurAi={stuurAi} openChat={openChat} />)}</ul></Panel>
   )
   const chip = (id, tekst) => (
     <button key={id} type="button" onClick={() => setBron(id)} aria-pressed={bron === id} className={`h-9 shrink-0 rounded-[4px] border px-3 text-xs ${bron === id ? 'glow-box glow-text font-bold' : 'border-line text-mute hover:text-white'}`}>{tekst}</button>
@@ -146,16 +147,24 @@ export default function AiWerk({ stuurAi }) {
         </form>
       </Panel>
 
+      <Panel>
+        <p className="px-4 py-3 text-xs leading-relaxed text-mute">
+          {hq
+            ? <><span className="text-flare">● LIVE</span> Dit werkt vanzelf bij met de gesprekken in je Claude- en ChatGPT-venster hier in Levi HQ. Log één keer in op de pagina <a href="#/ai" className="text-white underline">AI</a>. Je vragen komen erbij zodra je een gesprek hier opent of voert.</>
+            : <>Live bijwerken gebeurt in de desktop-app; via de cloud zie je het daarna ook hier.</>}
+        </p>
+      </Panel>
+
       <section className="panel">
         <h2>
           <button type="button" onClick={() => setImportOpen((v) => !v)} aria-expanded={importOpen} className="flex min-h-12 w-full items-center gap-3 px-4 text-left text-sm">
-            <Upload size={16} className="text-flare" /><span className="flex-1 font-bold text-white">Gesprekken ophalen uit Claude en ChatGPT</span>
+            <Upload size={16} className="text-flare" /><span className="flex-1 font-bold text-white">Oude gesprekken in één keer binnenhalen (export)</span>
             <ChevronDown size={16} className={`text-mute transition-transform ${importOpen ? 'rotate-180' : ''}`} />
           </button>
         </h2>
-        {(importOpen || zichtbaar.length === 0) && (
+        {importOpen && (
           <div className="space-y-3 border-t border-line px-4 py-4 text-sm leading-relaxed text-white/80 [&_b]:text-white">
-            <p>Claude en ChatGPT sturen je op verzoek een bestand met al je gesprekken. Dat zet je hier neer. Herhaal het wanneer je wilt bijwerken: wat je hier al afgerond of weggehaald hebt blijft zo.</p>
+            <p>Niet nodig voor dagelijks gebruik. Alleen handig als je in één keer je hele geschiedenis wilt, met alle vragen en (in Obsidian) de antwoorden.</p>
             <ol className="list-decimal space-y-1 pl-5">
               <li><b>Claude</b>: claude.ai → je naam linksonder → Settings → Privacy → <b>Export data</b>.</li>
               <li><b>ChatGPT</b>: chatgpt.com → je naam → Settings → Data controls → <b>Export data</b>.</li>
@@ -196,7 +205,7 @@ export default function AiWerk({ stuurAi }) {
           <button type="button" onClick={() => setToonKlaar((v) => !v)} aria-expanded={toonKlaar} className="flex h-11 items-center gap-2 text-xs uppercase tracking-widest text-mute hover:text-white">
             <RotateCcw size={13} /> Afgerond ({g.klaar.length}) <ChevronDown size={14} className={toonKlaar ? 'rotate-180' : ''} />
           </button>
-          {toonKlaar && <Panel><ul>{g.klaar.map((c) => <Rij key={c.id} c={c} projecten={data.projecten} stuurAi={stuurAi} />)}</ul></Panel>}
+          {toonKlaar && <Panel><ul>{g.klaar.map((c) => <Rij key={c.id} c={c} projecten={data.projecten} stuurAi={stuurAi} openChat={openChat} />)}</ul></Panel>}
         </div>
       )}
     </div>

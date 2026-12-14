@@ -82,7 +82,7 @@ export function alsNotitie(c) {
 
 // Groepen voor het overzicht.
 export function groepeer(chats, nu = Date.now()) {
-  const dag = 864e5, t = (c) => new Date(c.gewijzigd || c.gemaakt || 0).getTime()
+  const dag = 864e5, t = (c) => new Date(c.gewijzigd || c.gemaakt || c.gezien || 0).getTime()
   const open = chats.filter((c) => !c.weg && c.status !== 'klaar').sort((a, b) => t(b) - t(a))
   return {
     week: open.filter((c) => nu - t(c) <= 7 * dag),
@@ -90,4 +90,65 @@ export function groepeer(chats, nu = Date.now()) {
     eerder: open.filter((c) => nu - t(c) > 31 * dag),
     klaar: chats.filter((c) => !c.weg && c.status === 'klaar').sort((a, b) => t(b) - t(a)),
   }
+}
+
+// ── Live meelezen ───────────────────────────────────────────────────
+// Dit stukje draait in het Claude- of ChatGPT-venster ín Levi HQ en leest alleen wat daar al op het
+// scherm staat: de lijst met gesprekken in de zijbalk en je eigen vragen in het open gesprek.
+// Het doet zelf geen verzoeken naar Claude of ChatGPT.
+export const LEES_DOM = `(() => { try {
+  const claude = location.hostname.endsWith('claude.ai');
+  const re = claude ? /^\\/chat\\/([0-9a-f-]{16,})/ : /\\/c\\/([0-9a-z-]{16,})/;
+  const gehad = new Set(), lijst = [];
+  for (const a of document.querySelectorAll('a[href]')) {
+    const m = (a.getAttribute('href') || '').match(re);
+    if (!m || gehad.has(m[1])) continue;
+    const t = (a.innerText || a.textContent || '').replace(/\\s+/g, ' ').trim();
+    if (!t) continue;
+    gehad.add(m[1]); lijst.push({ id: m[1], titel: t.slice(0, 120) });
+    if (lijst.length >= 80) break;
+  }
+  const open = location.pathname.match(re);
+  const q = claude ? '[data-testid="user-message"]' : '[data-message-author-role="user"]';
+  const prompts = open ? [...document.querySelectorAll(q)].map((e) => (e.innerText || '').trim()).filter(Boolean).map((t) => t.slice(0, 4000)) : [];
+  return { host: location.hostname, open: open ? open[1] : null, titel: document.title, lijst, prompts };
+} catch (e) { return null } })()`
+
+const HOST = { claude: 'claude.ai', chatgpt: 'chatgpt.com' }
+const linkVoor = (bron, id) => (bron === 'claude' ? `https://claude.ai/chat/${id}` : `https://chatgpt.com/c/${id}`)
+const schoonTitel = (t) => { t = String(t || '').replace(/\s*[-|–]\s*(Claude|ChatGPT)\s*$/i, '').replace(/^(Claude|ChatGPT)\s*[-|–]\s*/i, '').trim(); return /^(claude|chatgpt|new chat|nieuwe chat|untitled)?$/i.test(t) ? '' : t }
+
+// Wat het venster liet zien samenvoegen met je overzicht. Geeft dezelfde lijst terug als er niets veranderde.
+export function verwerkLive(bestaand, bron, snap, nu = new Date().toISOString()) {
+  if (!snap || !HOST[bron] || !String(snap.host || '').endsWith(HOST[bron])) return bestaand
+  const idx = new Map(bestaand.map((x, i) => [x.id, i]))
+  let uit = bestaand, zichtbaar = bestaand.filter((x) => !x.weg).length
+  const zet = (i, patch) => { if (uit === bestaand) uit = [...bestaand]; uit[i] = { ...uit[i], ...patch } }
+  const nieuw = (id, naam, extra) => {
+    if (zichtbaar >= MAX_CHATS) return
+    if (uit === bestaand) uit = [...bestaand]
+    idx.set(`c-${bron}-${id}`, uit.length); zichtbaar++
+    uit.push({ id: `c-${bron}-${id}`, soort: 'chat', bron, naam: kap(naam, 90) || 'Zonder titel', url: linkVoor(bron, id), gemaakt: null, gewijzigd: null, gezien: nu, aantal: 0, prompts: [], status: 'bezig', project: null, weg: false, ...extra })
+  }
+  for (const x of (Array.isArray(snap.lijst) ? snap.lijst : []).slice(0, 80)) {
+    if (!x?.id || typeof x.titel !== 'string') continue
+    const i = idx.get(`c-${bron}-${x.id}`), naam = kap(x.titel, 90)
+    if (i == null) nieuw(String(x.id), naam)
+    else if (!uit[i].weg && naam && uit[i].naam !== naam) zet(i, { naam })
+  }
+  if (snap.open) {
+    const mijn = (Array.isArray(snap.prompts) ? snap.prompts : []).filter((p) => typeof p === 'string' && p.trim())
+    const kortP = mijn.slice(0, 8).map((t, k) => kap(t, k === 0 ? 700 : 200))
+    const titel = schoonTitel(snap.titel)
+    let i = idx.get(`c-${bron}-${snap.open}`)
+    if (i == null && (mijn.length || titel)) { nieuw(String(snap.open), titel || mijn[0]); i = idx.get(`c-${bron}-${snap.open}`) }
+    if (i != null && uit[i] && !uit[i].weg) {
+      const o = uit[i], patch = {}
+      // Meer vragen dan we kenden: je bent er net mee bezig geweest.
+      if (mijn.length > (o.aantal || 0)) Object.assign(patch, { aantal: mijn.length, prompts: kortP, gewijzigd: nu, status: o.status === 'klaar' && (o.aantal || 0) > 0 ? 'bezig' : o.status })
+      if (titel && kap(titel, 90) !== o.naam && !(Array.isArray(snap.lijst) && snap.lijst.some((x) => x.id === snap.open))) patch.naam = kap(titel, 90)
+      if (Object.keys(patch).length) zet(i, patch)
+    }
+  }
+  return uit
 }

@@ -4,7 +4,7 @@ import { todayISO } from './dates.js'
 import { vinkHerhalend } from './items.js'
 import { LIJSTEN, allesVuil, legeMeta, naPush, pasToe, stempel, teDuwen } from './sync.js'
 import * as agenda from './agenda.js'
-import { voegSamen } from './chats.js'
+import { verwerkLive, voegSamen } from './chats.js'
 import { bewaarConfig, controleerConfig, duw, foutTekst, haalClient, haalOp, leesConfig, luister } from './cloud.js'
 
 const KEY = 'levi-hq:v1'
@@ -199,6 +199,13 @@ export function StoreProvider({ children }) {
       const r = voegSamen(ref.current.data.projecten.filter(isChat), nieuw)
       muteer((s) => ({ ...s, projecten: [...s.projecten.filter((p) => !isChat(p)), ...r.lijst] }))
       return r
+    },
+    // Live: wat het Claude- of ChatGPT-venster in HQ laat zien bijwerken in het overzicht.
+    chatsLive(bron, snap) {
+      const oud = ref.current.data.projecten.filter(isChat), nieuw = verwerkLive(oud, bron, snap)
+      if (nieuw === oud) return false
+      muteer((s) => ({ ...s, projecten: [...s.projecten.filter((p) => !isChat(p)), ...verwerkLive(s.projecten.filter(isChat), bron, snap)] }))
+      return true
     },
     // Elke prompt die je via HQ verstuurt (en elk los idee) wordt bewaard.
     logPrompt(bron, tekst) {
