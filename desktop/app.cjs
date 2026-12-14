@@ -264,7 +264,10 @@ let index = [], indexOp = 0, indexBezig = null
 const MAX_INDEX = 150000
 const NIET = /^(node_modules|AppData|Library|\$RECYCLE\.BIN|System Volume Information|__pycache__|venv|dist|build|target)$/i
 const bouwIndex = async () => {
-  const uit = [], wortels = [...new Set(mappen().filter((m) => m.naam !== 'Persoonlijke map').map((m) => m.pad))]
+  // macOS vraagt per map om toestemming: daar alleen Bureaublad, Documenten en Downloads doorzoeken
+  // (Foto's, Muziek en cloudmappen geven elk een eigen melding).
+  const mag = (m) => m.naam !== 'Persoonlijke map' && (process.platform !== 'darwin' || ['Bureaublad', 'Documenten', 'Downloads'].includes(m.naam))
+  const uit = [], wortels = [...new Set(mappen().filter(mag).map((m) => m.pad))]
   const gezien = new Set()
   const loopAsync = async (dir, diepte) => {
     if (diepte > 7 || uit.length >= MAX_INDEX || gezien.has(dir)) return
@@ -585,7 +588,8 @@ if (enige) app.whenReady().then(() => {
     })
   } catch { sneltoetsOk = false }
   laadApps().catch(() => {})
-  setTimeout(() => zorgIndex(), 4000)
+  // Op de Mac pas zoeken als je er zelf om vraagt, zodat het starten geen toestemmingsvragen geeft.
+  if (process.platform !== 'darwin') setTimeout(() => zorgIndex(), 4000)
 })
 app.on('will-quit', () => globalShortcut.unregisterAll())
 app.on('window-all-closed', () => app.quit())
