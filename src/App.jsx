@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, NotebookPen, Plus, TerminalSquare } from 'lucide-react'
+import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, NotebookPen, Plus, TerminalSquare, User } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
@@ -24,6 +24,7 @@ const NAV = [
   { id: 'school', label: 'School', icon: GraduationCap },
   { id: 'werk', label: 'Werk', icon: Briefcase },
   { id: 'geld', label: 'Geld', icon: Euro },
+  { id: 'prive', label: 'Privé', icon: User },
   { id: 'projecten', label: 'Projecten', icon: FolderKanban },
 ]
 // Alleen in de desktop-app: ingebouwde AI en de Obsidian-kluis.
@@ -169,6 +170,7 @@ export default function App() {
             {page === 'school' && <ListPage cat="school" titel="school" />}
             {page === 'werk' && <ListPage cat="werk" titel="werk" />}
             {page === 'geld' && <ListPage cat="geld" titel="geld" />}
+            {page === 'prive' && <ListPage cat="privé" titel="privé" />}
             {page === 'projecten' && <Projects />}
             {page === 'obsidian' && <Obsidian />}
             {page === 'inrichten' && <Inrichten />}
@@ -178,14 +180,14 @@ export default function App() {
       </div>
 
       {/* Telefoon: menu onderin */}
-      <nav aria-label="Hoofdmenu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(5,1fr)_60px] border-t border-line bg-[#050505]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+      <nav aria-label="Hoofdmenu" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-[repeat(6,1fr)_54px] border-t border-line bg-[#050505]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         {NAV.map(({ id, label, icon: Icon }) => {
           const on = page === id
           return (
             <a key={id} href={`#/${id}`} aria-current={on ? 'page' : undefined}
-              className={`relative flex h-[60px] flex-col items-center justify-center gap-1 text-[10px] tracking-wide ${on ? 'glow-text font-bold' : 'text-mute'}`}>
+              className={`relative flex h-[60px] flex-col items-center justify-center gap-1 text-[9.5px] ${on ? 'glow-text font-bold' : 'text-mute'}`}>
               {on && <motion.span layoutId="nav-m" className="absolute inset-x-3 top-0 h-px bg-flare shadow-[0_0_12px_2px_rgba(255,45,45,.9)]" />}
-              <Icon size={20} strokeWidth={1.75} />{label}
+              <Icon size={20} strokeWidth={1.75} />{label === 'Projecten' ? 'Project' : label}
             </a>
           )
         })}

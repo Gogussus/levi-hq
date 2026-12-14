@@ -29,3 +29,11 @@ test('vaste lasten', () => {
   ])
   assert.ok(r.every((x) => x.herhaling === 'maandelijks' && x.betaald === false))
 })
+
+test('routines: elke dag, elke week, elke maandag', () => {
+  const r = leesRegels('Vitamines elke dag\nSporten elke woensdag\nKamer opruimen wekelijks\nBanden oppompen elke maand\nElke dag\nBellen met elke klant', 'taak', T)
+  assert.deepEqual(r.map((x) => [x.titel, x.datum, x.herhaling]), [
+    ['Vitamines', T, 'dagelijks'], ['Sporten', '2026-12-16', 'wekelijks'], ['Kamer opruimen', T, 'wekelijks'], ['Banden oppompen', T, 'maandelijks'],
+    ['Elke dag', null, undefined], ['Bellen met elke klant', null, undefined],
+  ])
+})

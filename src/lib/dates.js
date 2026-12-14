@@ -46,7 +46,8 @@ export const over = (s, t) => {
 export const volgende = (s, herhaling) => {
   if (!s) return null
   const d = parse(s)
-  if (herhaling === 'wekelijks') d.setDate(d.getDate() + 7)
+  if (herhaling === 'dagelijks') d.setDate(d.getDate() + 1)
+  else if (herhaling === 'wekelijks') d.setDate(d.getDate() + 7)
   else if (herhaling === 'maandelijks') {
     const dag = d.getDate()
     d.setDate(1)

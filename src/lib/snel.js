@@ -64,13 +64,23 @@ export function leesRegels(tekst, soort, today) {
       uit.push({ titel: netjes(m[1]), bedrag: parseFloat(m[2].replace(',', '.')), vervaldatum: verval, herhaling: 'maandelijks', betaald: false })
       continue
     }
+    // Routines: "Sporten elke maandag", "Vitamines elke dag", "Kamer opruimen wekelijks".
+    let herhaling = 'geen', start = null
+    const h = soort === 'taak' && regel.match(/^(.+?)\s+(?:(dagelijks|wekelijks|maandelijks|jaarlijks)|elke?\s+(dag|week|maand|jaar|[a-z]+))$/i)
+    if (h) {
+      const w = (h[2] || h[3]).toLowerCase()
+      const soortH = { dag: 'dagelijks', week: 'wekelijks', maand: 'maandelijks', jaar: 'jaarlijks' }[w] || (h[2] ? w : null)
+      const di = DAG_LANG.indexOf(w) >= 0 ? DAG_LANG.indexOf(w) : DAG.indexOf(w)
+      if (soortH) { herhaling = soortH; start = today; regel = netjes(h[1]) }
+      else if (di >= 0) { herhaling = 'wekelijks'; start = addDays(today, (di - parse(today).getDay() + 7) % 7); regel = netjes(h[1]) }
+    }
     let tijd = ''
     const t = regel.match(/^(.*?)\s*\b(?:om\s+)?([01]?\d|2[0-3])[:.]([0-5]\d)(?:\s*u(?:ur)?)?$/i)
     if (t && soort === 'afspraak') { regel = netjes(t[1]); tijd = t[2].padStart(2, '0') + ':' + t[3] }
-    const d = datumAchteraan(regel, today)
+    const d = start ? { rest: regel, datum: start } : datumAchteraan(regel, today)
     const titel = netjes(d ? d.rest : regel)
     if (!titel) continue
-    uit.push(soort === 'afspraak' ? { titel, datum: d?.datum || today, tijd, klaar: false } : { titel, datum: d?.datum || null, klaar: false })
+    uit.push(soort === 'afspraak' ? { titel, datum: d?.datum || today, tijd, klaar: false } : { titel, datum: d?.datum || null, klaar: false, ...(herhaling !== 'geen' ? { herhaling } : {}) })
   }
   return uit
 }

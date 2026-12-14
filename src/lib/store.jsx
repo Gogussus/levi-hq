@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import seed from '../../data/levi.json'
-import { todayISO, volgende } from './dates.js'
+import { todayISO } from './dates.js'
+import { vinkHerhalend } from './items.js'
 import { LIJSTEN, allesVuil, legeMeta, naPush, pasToe, stempel, teDuwen } from './sync.js'
 import * as agenda from './agenda.js'
 import { bewaarConfig, controleerConfig, duw, foutTekst, haalClient, haalOp, leesConfig, luister } from './cloud.js'
@@ -131,24 +132,9 @@ export function StoreProvider({ children }) {
 
   const actions = useMemo(() => ({
     toggle(it) {
-      if (it.soort === 'betaling') {
-        muteer((s) => {
-          const b = s.betalingen.find((x) => x.id === it.id)
-          if (!b) return s
-          const betaald = !b.betaald
-          let lijst = s.betalingen.map((x) => (x.id === b.id ? { ...x, betaald } : x))
-          // Herhalende betaling: bij afvinken staat de volgende termijn meteen klaar.
-          const nd = volgende(b.vervaldatum, b.herhaling)
-          if (nd) {
-            const nid = `${String(b.id).split('@')[0]}@${nd}`
-            if (betaald && !lijst.some((x) => x.id === nid)) lijst = [...lijst, { ...b, id: nid, vervaldatum: nd, betaald: false }]
-            if (!betaald) lijst = lijst.filter((x) => !(x.id === nid && !x.betaald))
-          }
-          return { ...s, betalingen: lijst }
-        })
-      } else {
-        muteer((s) => ({ ...s, [it.lijst]: s[it.lijst].map((x) => (x.id === it.id ? { ...x, klaar: !x.klaar } : x)) }))
-      }
+      if (it.soort === 'betaling') muteer((s) => ({ ...s, betalingen: vinkHerhalend(s.betalingen, it.id, 'vervaldatum', 'betaald', todayISO(), false) }))
+      else if (it.lijst === 'taken') muteer((s) => ({ ...s, taken: vinkHerhalend(s.taken, it.id, 'datum', 'klaar', todayISO(), true) }))
+      else muteer((s) => ({ ...s, [it.lijst]: s[it.lijst].map((x) => (x.id === it.id ? { ...x, klaar: !x.klaar } : x)) }))
     },
     remove(it) {
       const rec = it.lijst === 'afspraken' ? ref.current.data.afspraken.find((x) => x.id === it.id) : null

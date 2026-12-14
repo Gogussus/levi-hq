@@ -9,6 +9,8 @@ import { Modal } from './ui.jsx'
 export const aiUrl = (doel, tekst) =>
   doel === 'claude' ? `https://claude.ai/new?q=${encodeURIComponent(tekst)}` : `https://chatgpt.com/?q=${encodeURIComponent(tekst)}`
 
+import { BRIEFINGS, briefing } from '../lib/briefing.js'
+
 const VOORVOEGSEL = { t: 'taak', c: 'claude', g: 'chatgpt', b: 'beide', o: 'obsidian', w: 'web' }
 const past = (label, q) => { const l = label.toLowerCase(); return q.toLowerCase().split(/\s+/).filter(Boolean).every((t) => l.includes(t)) }
 // Rekenen zonder eval: alleen cijfers en + - * / ( ) % ^
@@ -22,7 +24,7 @@ const reken = (q) => {
 }
 
 export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
-  const { today, actions } = useStore()
+  const { data, today, actions } = useStore()
   const hq = window.hq
   const [tekst, setTekst] = useState('')
   const [sel, setSel] = useState(0)
@@ -59,6 +61,8 @@ export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
     const uit = []
     const zet = (groep, label, sub, Icon, run, extra) => uit.push({ groep, label, sub, Icon, run, ...extra })
     const open_ = (doel) => async () => ((await hq.open(doel)) ? true : 'Openen is mislukt.')
+    // AI-opdracht: in de app naar Claude (op de AI-pagina kies je zelf); op de website in een nieuw tabblad.
+    const vraagAi = (b) => () => { const t = briefing(b.id, data, today); hq ? stuurAi('claude', t) : window.open(aiUrl('claude', t), '_blank', 'noopener'); return true }
     const acties = () => {
       const a = {
         taak: () => zet('Actie', `Taak toevoegen: ${q}`, 'vandaag', Plus, () => { actions.add('taken', { titel: q, categorie: 'privé', datum: today, klaar: false, project: null }); return true }),
@@ -82,6 +86,7 @@ export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
       paginas.forEach((p) => zet('Ga naar', p.label, '', ArrowRight, () => { window.location.hash = '#/' + p.id; return true }))
       vast.mappen.forEach((f) => zet('Map', f.naam, '', Folder, open_(f.doel)))
       vast.systeem.forEach((s) => zet('Systeem', s.naam, '', Cog, async () => ((await hq.doe(s.id)) ? true : 'Dat lukte niet.')))
+      BRIEFINGS.forEach((b) => zet('AI', b.naam, b.sub, Bot, vraagAi(b)))
       if (hq) zet('Obsidian', 'Obsidian openen', '', NotebookPen, async () => ((await hq.vaultApp()) ? true : 'Kies eerst je Obsidian-kluis op de pagina Obsidian.'))
       return uit
     }
@@ -93,6 +98,7 @@ export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
       const u = /^https?:/i.test(q) ? q : 'https://' + q
       zet('Web', `Open ${q}`, 'in je browser', Globe, () => { hq ? hq.web(u) : window.open(u, '_blank', 'noopener'); return true })
     }
+    BRIEFINGS.filter((b) => past(b.naam + ' ai', q)).forEach((b) => zet('AI', b.naam, b.sub, Bot, vraagAi(b)))
     paginas.filter((p) => past(p.label, q)).forEach((p) => zet('Ga naar', p.label, '', ArrowRight, () => { window.location.hash = '#/' + p.id; return true }))
     if (pc.q === q) pc.apps.forEach((a) => zet('Programma', a.naam, '', AppWindow, open_(a.doel)))
     vast.mappen.filter((f) => past(f.naam, q)).forEach((f) => zet('Map', f.naam, '', Folder, open_(f.doel)))
@@ -103,7 +109,7 @@ export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
     }
     acties()
     return uit
-  }, [q, dwing, pc, vast, paginas, today]) // eslint-disable-line
+  }, [q, dwing, pc, vast, paginas, today, data]) // eslint-disable-line
 
   useEffect(() => { setSel(0) }, [q, dwing])
   useEffect(() => { lijst.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }) }, [sel])

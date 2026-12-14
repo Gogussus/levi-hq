@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, ExternalLink, RotateCw } from 'lucide-react'
 import { aiUrl } from '../components/Command.jsx'
+import { useStore } from '../lib/store.jsx'
+import { BRIEFINGS, briefing } from '../lib/briefing.js'
 
 // Claude en ChatGPT ingebouwd, met je eigen login en abonnement. Alleen in de desktop-app.
 const TABS = [['claude', 'Claude', 'https://claude.ai/new'], ['chatgpt', 'ChatGPT', 'https://chatgpt.com/']]
@@ -8,6 +10,7 @@ const TABS = [['claude', 'Claude', 'https://claude.ai/new'], ['chatgpt', 'ChatGP
 export default function AiPage({ zichtbaar, prompt }) {
   const [tab, setTab] = useState('claude')
   const [tekst, setTekst] = useState('')
+  const { data, today } = useStore()
   const refs = { claude: useRef(null), chatgpt: useRef(null) }
 
   const stuur = (doel, t) => {
@@ -37,6 +40,13 @@ export default function AiPage({ zichtbaar, prompt }) {
           className="h-10 rounded-[4px] border border-line px-3 text-xs text-mute hover:text-white disabled:opacity-30">naar beide</button>
         <button type="submit" disabled={!tekst.trim()} aria-label="Versturen" className="grid h-10 w-10 place-items-center rounded-[4px] bg-blood text-white disabled:opacity-30"><ArrowUp size={18} /></button>
       </form>
+      {/* AI-opdrachten: sturen een overzicht uit je HQ mee naar het gekozen tabblad. */}
+      <div className="-my-1 flex gap-2 overflow-x-auto py-1" role="group" aria-label="AI-opdrachten">
+        {BRIEFINGS.map((b) => (
+          <button key={b.id} type="button" onClick={() => stuur(tab, briefing(b.id, data, today))} title={`${b.sub} (naar ${tab === 'claude' ? 'Claude' : 'ChatGPT'})`}
+            className="h-9 shrink-0 rounded-[4px] border border-line px-3 text-xs text-white/85 hover:border-flare hover:text-white">{b.naam}</button>
+        ))}
+      </div>
       <div className="flex items-center gap-2" role="tablist">
         {TABS.map(([id, l]) => (
           <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}

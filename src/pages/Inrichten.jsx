@@ -27,6 +27,8 @@ export function gidsStand(data, cloud, hand = leesHand()) {
     werk: cat('werk') || !!hand.werk,
     geld: data.betalingen.some(echt) || !!hand.geld,
     projecten: data.projecten.some(echt) || !!hand.projecten,
+    prive: cat('privé') || !!hand.prive,
+    routines: data.taken.some((t) => echt(t) && t.herhaling && t.herhaling !== 'geen') || !!hand.routines,
     ai: !!hand.ai,
     obsidian: !!hand.obsidian,
     opdracht: !!hand.opdracht,
@@ -158,6 +160,22 @@ export default function Inrichten() {
         <a href="#/projecten" className={knop}>Naar Projecten</a>
       </>
     ) },
+    { id: 'prive', titel: 'Privé: alles wat nergens anders past', tijd: '5 min', hand: true, inhoud: (
+      <>
+        <p>Leeg je hoofd. Alles wat je "nog een keer" moet doen: bellen, regelen, kopen, terugbrengen, afspraken maken. Ook kleine dingen.</p>
+        <Snel soort="taak" categorie="privé" voorbeeld={'Paspoort verlengen 1 mrt\nCadeau voor mam zaterdag\nFiets laten maken\nTandarts bellen morgen'} uitleg="Taken: één per regel, datum achteraan mag." />
+        <Snel soort="afspraak" categorie="privé" voorbeeld={'Verjaardag Tim 3-1 20:00\nKapper vrijdag 16:30'} uitleg="Afspraken die niet in je Apple-agenda staan." />
+        <a href="#/prive" className={knop}>Naar Privé</a>
+      </>
+    ) },
+    { id: 'routines', titel: 'Routines: wat steeds terugkomt', tijd: '5 min', hand: true, inhoud: (
+      <>
+        <p>Sporten, opruimen, de was, uren invullen, vitamines. Zet er <b>elke …</b> achter en hij komt na afvinken vanzelf terug.</p>
+        <Snel soort="taak" categorie="privé" voorbeeld={'Sporten elke maandag\nSporten elke donderdag\nKamer opruimen elke zondag\nWas doen elke week\nBankrekening nakijken elke maand'}
+          uitleg="Kan met: elke dag, elke week, elke maand, elk jaar of elke maandag t/m zondag." />
+        <p className="text-dim">Begin met hooguit vijf. Te veel routines ga je wegklikken.</p>
+      </>
+    ) },
     hq && { id: 'ai', titel: 'Je AI\'s besturen', tijd: '3 min', hand: true, inhoud: (
       <>
         <p>Claude en ChatGPT zitten in de app. Je stelt een vraag vanaf elke plek, zonder eerst een browser te openen.</p>
@@ -167,6 +185,7 @@ export default function Inrichten() {
           <li>Typ <Toets>c</Toets> + spatie + je vraag voor Claude, <Toets>g</Toets> voor ChatGPT, <Toets>b</Toets> voor beide tegelijk.</li>
         </ol>
         <p>Voorbeeld: <span className="text-white">b maak een planning voor mijn tentamenweek</span> en je ziet de twee antwoorden naast elkaar.</p>
+        <p><b>AI-opdrachten.</b> Bovenaan de AI-pagina staan knoppen als <span className="text-white">Plan mijn dag</span>, <span className="text-white">Plan mijn week</span>, <span className="text-white">Wat moet eerst?</span> en <span className="text-white">Studieplan</span>. Die sturen je open taken, afspraken en deadlines mee, zodat de AI een plan maakt met jouw echte gegevens. Ze staan ook in de opdrachtbalk: typ <span className="text-white">plan</span>.</p>
         <p className="text-dim">Werk-laptop: zet geen vertrouwelijke werkinformatie in je privé-AI-accounts.</p>
         <a href="#/ai" className={rood}>Naar AI</a>
       </>
@@ -218,7 +237,7 @@ export default function Inrichten() {
 
       <Panel>
         <div className="space-y-3 p-4">
-          <p className="text-sm leading-relaxed text-white/90">In ongeveer 40 minuten staat je hele leven hierin. Doe de stappen van boven naar beneden. Je kunt altijd stoppen: wat je hebt ingevuld is bewaard en je gaat later verder waar je was.</p>
+          <p className="text-sm leading-relaxed text-white/90">In ongeveer 45 minuten staat je hele leven hierin. Doe de stappen van boven naar beneden. Je kunt altijd stoppen: wat je hebt ingevuld is bewaard en je gaat later verder waar je was.</p>
           <div className="flex h-2 gap-[3px]" role="progressbar" aria-valuemin={0} aria-valuemax={stand.totaal} aria-valuenow={stand.gedaan} aria-label="Voortgang">
             {stand.ids.map((k) => <span key={k} className={`h-full flex-1 ${stand.klaar[k] ? 'bg-flare shadow-[0_0_10px_rgba(255,45,45,.7)]' : 'bg-white/10'}`} />)}
           </div>

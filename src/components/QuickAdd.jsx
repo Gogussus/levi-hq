@@ -37,7 +37,7 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
       ? ['betalingen', { titel: t, bedrag: parseFloat(bedrag.replace(',', '.')) || 0, vervaldatum: datum || null, herhaling }]
       : soort === 'afspraak'
         ? ['afspraken', { titel: t, categorie: cat, datum: datum || today, tijd }]
-        : ['taken', { titel: t, categorie: cat, datum: datum || null, project: cat === 'project' || cat === 'school' ? project || null : null }]
+        : ['taken', { titel: t, categorie: cat, datum: datum || null, project: cat === 'project' || cat === 'school' ? project || null : null, herhaling: datum ? herhaling : 'geen' }]
     const af = soort === 'betaling' ? { betaald: !!bewerk?.klaar } : { klaar: !!bewerk?.klaar }
     // Nieuwe afspraak: staat je Apple-agenda gekoppeld, dan komt hij daar te staan (en zo ook hier).
     if (!bewerk && soort === 'afspraak' && inAgenda && agenda.agendaStaat().schrijf) {
@@ -103,6 +103,11 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
           <button type="button" role="switch" aria-checked={inAgenda} onClick={() => setInAgenda((v) => !v)} className="flex h-10 w-full items-center justify-between rounded-[4px] border border-line px-3 text-xs text-mute">
             Ook in mijn Apple-agenda zetten <span className={inAgenda ? 'glow-text' : 'text-dim'}>{inAgenda ? 'AAN' : 'UIT'}</span>
           </button>
+        )}
+        {soort === 'taak' && datum && (
+          <select value={herhaling} onChange={(e) => setHerhaling(e.target.value)} aria-label="Herhaling" className={veld}>
+            {['geen', 'dagelijks', 'wekelijks', 'maandelijks', 'jaarlijks'].map((h) => <option key={h} value={h}>{h === 'geen' ? 'eenmalig' : 'komt terug: ' + h}</option>)}
+          </select>
         )}
         {soort === 'betaling' && (
           <div className="grid grid-cols-2 gap-2">
