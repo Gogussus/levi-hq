@@ -1,5 +1,5 @@
 // Levi HQ desktop-app. Wordt gestart door main.cjs, vanuit de ingebouwde of de bijgewerkte bundel.
-const { app, BrowserWindow, Menu, Tray, shell, nativeTheme, nativeImage, ipcMain, dialog, globalShortcut, session, protocol, net } = require('electron')
+const { app, BrowserWindow, Menu, Tray, shell, nativeTheme, nativeImage, ipcMain, dialog, globalShortcut, session, protocol, net, safeStorage } = require('electron')
 const { pathToFileURL } = require('url')
 const { execFile } = require('child_process')
 const os = require('os')
@@ -372,29 +372,142 @@ ipcMain.handle('vault:app', () => {
   return true
 })
 
-// ── Agenda: deellinks (iCloud/webcal) ophalen. De links blijven alleen op deze computer staan. ──
+// ── Agenda ──────────────────────────────────────────────────────────
+// 1) Apple-agenda (iCloud) via CalDAV: lezen én schrijven. Het app-specifieke wachtwoord wordt
+//    versleuteld door het besturingssysteem bewaard (safeStorage), alleen op deze computer.
+// 2) Deellinks (webcal): alleen lezen.
+const CALDAV = process.env.LEVI_CALDAV || 'https://caldav.icloud.com/'
 const agendaUrl = (u) => {
   const s = String(u || '').trim().replace(/^webcal:\/\//i, 'https://')
   return /^https:\/\/[^\s]+$/i.test(s) || /^http:\/\/127\.0\.0\.1(:\d+)?\//.test(s) ? s : null
 }
-ipcMain.handle('agenda:get', () => (Array.isArray(cfg().agenda) ? cfg().agenda : []))
+const xmlUit = (s) => String(s || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#13;/g, '\r').replace(/&#10;/g, '\n').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+const veld = (xml, naam) => { const m = xml.match(new RegExp(`<(?:[\\w-]+:)?${naam}(?:\\s[^>]*)?>([\\s\\S]*?)</(?:[\\w-]+:)?${naam}>`, 'i')); return m ? m[1] : null }
+const antwoorden = (xml) => xml.split(/<(?:[\w-]+:)?response(?:\s[^>]*)?>/i).slice(1)
+const hrefIn = (xml) => { const h = veld(xml || '', 'href'); return h ? xmlUit(h).trim() : null }
+// Bewust de fetch van Node en niet die van Chromium: die onthoudt wachtwoorden en blijft hangen bij een fout wachtwoord.
+const dav = (gebruiker, wachtwoord) => async (url, method, { body, depth, headers } = {}) => {
+  const r = await fetch(url, {
+    method, body, cache: 'no-store', redirect: 'follow', signal: AbortSignal.timeout(20000),
+    headers: { Authorization: 'Basic ' + Buffer.from(`${gebruiker}:${wachtwoord}`).toString('base64'), ...(body ? { 'Content-Type': 'application/xml; charset=utf-8' } : {}), ...(depth != null ? { Depth: String(depth) } : {}), ...headers },
+  })
+  return { status: r.status, ok: r.status >= 200 && r.status < 300, tekst: await r.text(), etag: r.headers.get('etag'), url: r.url || url }
+}
+const caldavCfg = () => {
+  const c = cfg().caldav
+  if (!c?.gebruiker || !c?.geheim || !c?.thuis) return null
+  try { return { ...c, wachtwoord: safeStorage.decryptString(Buffer.from(c.geheim, 'base64')) } } catch { return null }
+}
+const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"'
+async function ontdek(vraag) {
+  const a = await vraag(CALDAV, 'PROPFIND', { depth: 0, body: `<d:propfind ${NS}><d:prop><d:current-user-principal/></d:prop></d:propfind>` })
+  if (a.status === 401 || a.status === 403) return { fout: 'Apple-ID of app-specifiek wachtwoord klopt niet.' }
+  const hoofd = hrefIn(veld(a.tekst, 'current-user-principal'))
+  if (!a.ok || !hoofd) return { fout: 'De agendaserver gaf geen antwoord (' + a.status + ').' }
+  const hoofdUrl = new URL(hoofd, a.url).toString()
+  const b = await vraag(hoofdUrl, 'PROPFIND', { depth: 0, body: `<d:propfind ${NS}><d:prop><c:calendar-home-set/></d:prop></d:propfind>` })
+  const thuis = hrefIn(veld(b.tekst, 'calendar-home-set'))
+  if (!b.ok || !thuis) return { fout: 'Geen agenda gevonden bij dit account.' }
+  const thuisUrl = new URL(thuis, hoofdUrl).toString()
+  const c = await vraag(thuisUrl, 'PROPFIND', { depth: 1, body: `<d:propfind ${NS}><d:prop><d:displayname/><d:resourcetype/><c:supported-calendar-component-set/></d:prop></d:propfind>` })
+  if (!c.ok) return { fout: 'Agenda\'s ophalen is mislukt (' + c.status + ').' }
+  const agendas = []
+  for (const r of antwoorden(c.tekst)) {
+    const soort = veld(r, 'resourcetype') || '', comps = veld(r, 'supported-calendar-component-set')
+    if (!/<(?:[\w-]+:)?calendar[\s/>]/i.test(soort)) continue
+    if (comps && !/VEVENT/i.test(comps)) continue // herinneringen e.d. overslaan
+    const href = hrefIn(r)
+    if (href) agendas.push({ url: new URL(href, thuisUrl).toString(), naam: xmlUit(veld(r, 'displayname') || '').trim() || 'Agenda' })
+  }
+  if (!agendas.length) return { fout: 'Geen agenda gevonden bij dit account.' }
+  return { thuis: thuisUrl, agendas }
+}
+const binnenAgenda = (href) => {
+  const c = cfg().caldav
+  if (!c || typeof href !== 'string') return null
+  try { const u = new URL(href, c.thuis).toString(); return (c.agendas || []).some((a) => u.startsWith(a.url) && u.length > a.url.length) ? u : null } catch { return null }
+}
+
+ipcMain.handle('agenda:status', () => {
+  const c = cfg().caldav
+  return {
+    links: Array.isArray(cfg().agenda) ? cfg().agenda : [],
+    veilig: safeStorage.isEncryptionAvailable(),
+    caldav: c?.thuis ? { gebruiker: c.gebruiker, agendas: (c.agendas || []).map((a) => ({ url: a.url, naam: a.naam })), schrijf: c.schrijf } : null,
+  }
+})
+ipcMain.handle('agenda:koppel', async (_, { gebruiker, wachtwoord } = {}) => {
+  gebruiker = String(gebruiker || '').trim(); wachtwoord = String(wachtwoord || '').trim()
+  if (!gebruiker || !wachtwoord) return { fout: 'Vul je Apple-ID en het app-specifieke wachtwoord in.' }
+  if (!safeStorage.isEncryptionAvailable()) return { fout: 'Deze computer kan het wachtwoord niet veilig bewaren.' }
+  try {
+    const r = await ontdek(dav(gebruiker, wachtwoord))
+    if (r.fout) return r
+    cfgSet({ caldav: { gebruiker, geheim: safeStorage.encryptString(wachtwoord).toString('base64'), thuis: r.thuis, agendas: r.agendas, schrijf: r.agendas[0].url } })
+    return { ok: true, agendas: r.agendas }
+  } catch (e) { return { fout: 'Geen verbinding met de agendaserver.' } }
+})
+ipcMain.handle('agenda:kies', (_, url) => {
+  const c = cfg().caldav
+  if (!c || !(c.agendas || []).some((a) => a.url === url)) return false
+  cfgSet({ caldav: { ...c, schrijf: url } })
+  return true
+})
+ipcMain.handle('agenda:ontkoppel', () => { cfgSet({ caldav: null }); return true })
 ipcMain.handle('agenda:set', (_, links) => {
   const lijst = [...new Set((Array.isArray(links) ? links : []).map(agendaUrl).filter(Boolean))].slice(0, 10)
   cfgSet({ agenda: lijst })
   return lijst
 })
-ipcMain.handle('agenda:haal', async () => {
-  const uit = []
+// Alles ophalen. van/tot als "YYYYMMDD".
+ipcMain.handle('agenda:haal', async (_, { van, tot } = {}) => {
+  const uit = { links: [], caldav: null }
   for (const url of (Array.isArray(cfg().agenda) ? cfg().agenda : [])) {
     try {
       const r = await net.fetch(url, { cache: 'no-store' })
-      if (!r.ok) throw new Error('status ' + r.status)
-      const tekst = await r.text()
-      if (!tekst.includes('BEGIN:VCALENDAR')) throw new Error('geen agenda')
-      uit.push({ ok: true, tekst: tekst.slice(0, 8 * 1024 * 1024) })
-    } catch (e) { uit.push({ ok: false, fout: String(e.message || e) }) }
+      const tekst = r.ok ? await r.text() : ''
+      uit.links.push(tekst.includes('BEGIN:VCALENDAR') ? { ok: true, tekst: tekst.slice(0, 8 * 1024 * 1024) } : { ok: false })
+    } catch { uit.links.push({ ok: false }) }
+  }
+  const c = caldavCfg()
+  if (c) {
+    if (!/^\d{8}$/.test(van || '') || !/^\d{8}$/.test(tot || '')) return { ...uit, caldav: { ok: false } }
+    const vraag = dav(c.gebruiker, c.wachtwoord), stukken = []
+    try {
+      for (const a of c.agendas || []) {
+        const r = await vraag(a.url, 'REPORT', { depth: 1, body: `<c:calendar-query ${NS}><d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"><c:comp-filter name="VEVENT"><c:time-range start="${van}T000000Z" end="${tot}T000000Z"/></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>` })
+        if (r.status === 401 || r.status === 403) { uit.caldav = { ok: false, fout: 'Het app-specifieke wachtwoord werkt niet meer. Koppel de agenda opnieuw.' }; return uit }
+        if (!r.ok) throw new Error('status ' + r.status)
+        for (const x of antwoorden(r.tekst)) {
+          const href = hrefIn(x), data = veld(x, 'calendar-data')
+          if (href && data) stukken.push({ href: new URL(href, a.url).toString(), agenda: a.naam, tekst: xmlUit(data) })
+        }
+      }
+      uit.caldav = { ok: true, stukken }
+    } catch { uit.caldav = { ok: false } }
   }
   return uit
+})
+ipcMain.handle('agenda:lees', async (_, href) => {
+  const c = caldavCfg(), url = binnenAgenda(href)
+  if (!c || !url) return { ok: false }
+  try { const r = await dav(c.gebruiker, c.wachtwoord)(url, 'GET'); return r.ok ? { ok: true, tekst: r.tekst, etag: r.etag } : { ok: false } } catch { return { ok: false } }
+})
+ipcMain.handle('agenda:schrijf', async (_, { href, naam, tekst, etag } = {}) => {
+  const c = caldavCfg()
+  if (!c || typeof tekst !== 'string' || !tekst.includes('BEGIN:VCALENDAR') || tekst.length > 2 * 1024 * 1024) return { ok: false }
+  // Nieuw: in de gekozen agenda, onder een eigen bestandsnaam. Bestaand: alleen binnen je eigen agenda's.
+  const url = href ? binnenAgenda(href) : (/^[\w-]{8,80}$/.test(naam || '') ? c.schrijf + naam + '.ics' : null)
+  if (!url) return { ok: false }
+  try {
+    const r = await dav(c.gebruiker, c.wachtwoord)(url, 'PUT', { body: tekst, headers: { 'Content-Type': 'text/calendar; charset=utf-8', ...(href ? (etag ? { 'If-Match': etag } : {}) : { 'If-None-Match': '*' }) } })
+    return { ok: r.ok, status: r.status }
+  } catch { return { ok: false } }
+})
+ipcMain.handle('agenda:wis', async (_, href) => {
+  const c = caldavCfg(), url = binnenAgenda(href)
+  if (!c || !url) return { ok: false }
+  try { const r = await dav(c.gebruiker, c.wachtwoord)(url, 'DELETE'); return { ok: r.ok || r.status === 404 } } catch { return { ok: false } }
 })
 
 // ── App-gedrag ──────────────────────────────────────────────────────

@@ -83,8 +83,55 @@ export function agendaItems(bron, van, tot) {
     const dagen = e.vervangt ? data({ ...e, rrule: null }, van, tot) : data(e, van, tot).filter((d) => !(vervangen.get(e.uid) || []).includes(d))
     for (const datum of dagen) {
       const id = `ical-${hash(e.uid)}-${datum}`
-      uit.set(id, { id, titel: e.titel || 'Afspraak', datum, tijd })
+      uit.set(id, { id, titel: e.titel || 'Afspraak', datum, tijd, herhaalt: !!(e.rrule || e.vervangt) })
     }
   }
   return [...uit.values()].sort((a, b) => (a.datum + a.tijd).localeCompare(b.datum + b.tijd))
+}
+
+// ── Schrijven ───────────────────────────────────────────────────────
+const utc = (d) => d.toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z'
+const dagStr = (d) => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`
+const veilig = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1')
+const lokaal = (datum, tijd) => { const [y, m, d] = datum.split('-').map(Number); const [h, mi] = (tijd || '00:00').split(':').map(Number); return new Date(y, m - 1, d, h, mi) }
+// Begin en einde als regels. Met tijd: in UTC (overal geldig). Zonder tijd: hele dag.
+const tijdRegels = (datum, tijd, duurMs) => {
+  const begin = lokaal(datum, tijd)
+  if (!tijd) {
+    const dagen = Math.max(1, Math.round((duurMs || 864e5) / 864e5))
+    const eind = new Date(begin.getFullYear(), begin.getMonth(), begin.getDate() + dagen)
+    return [`DTSTART;VALUE=DATE:${dagStr(begin)}`, `DTEND;VALUE=DATE:${dagStr(eind)}`]
+  }
+  return [`DTSTART:${utc(begin)}`, `DTEND:${utc(new Date(begin.getTime() + (duurMs || 36e5)))}`]
+}
+
+// Een nieuwe afspraak als compleet agendabestand.
+export function maakIcs({ uid, titel, datum, tijd, nu = new Date() }) {
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Levi HQ//NL', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT', `UID:${uid}`, `DTSTAMP:${utc(nu)}`,
+    ...tijdRegels(datum, tijd), `SUMMARY:${veilig(titel)}`, 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n')
+}
+
+// Titel, datum en tijd van een bestaande (niet-herhalende) afspraak aanpassen. De rest blijft
+// staan (locatie, notities, meldingen); de duur blijft gelijk.
+export function wijzigIcs(bron, { titel, datum, tijd }, nu = new Date()) {
+  const regels = String(bron || '').replace(/\r?\n[ \t]/g, '').split(/\r?\n/)
+  const a = regels.indexOf('BEGIN:VEVENT'), b = regels.indexOf('END:VEVENT')
+  if (a < 0 || b < a) return null
+  const naam = (r) => r.slice(0, r.indexOf(':') < 0 ? r.length : r.indexOf(':')).split(';')[0].toUpperCase()
+  const waarde = (n) => { const r = regels.slice(a, b).find((x) => naam(x) === n); return r ? r.slice(r.indexOf(':') + 1) : null }
+  const start = leesTijd(waarde('DTSTART')), eind = leesTijd(waarde('DTEND'))
+  if (!start) return null
+  const wasHeleDag = start.heleDag, wordtHeleDag = !tijd
+  const duur = eind && wasHeleDag === wordtHeleDag ? eind.d - start.d : null
+  let volg = parseInt(waarde('SEQUENCE'), 10)
+  volg = Number.isFinite(volg) ? volg + 1 : 1
+  let diepte = 0
+  const kern = regels.slice(a + 1, b).filter((r) => {
+    // Onderdelen binnen de afspraak (meldingen) blijven ongemoeid.
+    if (r.startsWith('BEGIN:')) { diepte++; return true }
+    if (r.startsWith('END:')) { diepte--; return true }
+    return diepte > 0 || !['SUMMARY', 'DTSTART', 'DTEND', 'DURATION', 'SEQUENCE', 'DTSTAMP', 'LAST-MODIFIED'].includes(naam(r))
+  })
+  const nieuw = [`DTSTAMP:${utc(nu)}`, `LAST-MODIFIED:${utc(nu)}`, `SEQUENCE:${volg}`, ...tijdRegels(datum, tijd, duur), `SUMMARY:${veilig(titel)}`]
+  return [...regels.slice(0, a + 1), ...nieuw, ...kern, ...regels.slice(b)].join('\r\n')
 }

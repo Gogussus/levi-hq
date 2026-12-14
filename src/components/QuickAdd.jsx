@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../lib/store.jsx'
 import { addDays } from '../lib/dates.js'
 import { Chip, Modal } from './ui.jsx'
+import * as agenda from '../lib/agenda.js'
 
 const CATS = ['school', 'werk', 'geld', 'project', 'privé']
 const SOORTEN = [['taak', 'taak'], ['afspraak', 'afspraak'], ['betaling', 'betaling']]
@@ -17,6 +18,9 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
   const [tijd, setTijd] = useState('')
   const [bedrag, setBedrag] = useState('')
   const [herhaling, setHerhaling] = useState('geen')
+  const [inAgenda, setInAgenda] = useState(true)
+  const uitAgenda = bewerk?.bron === 'agenda'
+  const opSlot = uitAgenda && !agenda.kanWijzigen(bewerk.id)
 
   useEffect(() => {
     if (!open) return
@@ -35,7 +39,16 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
         ? ['afspraken', { titel: t, categorie: cat, datum: datum || today, tijd }]
         : ['taken', { titel: t, categorie: cat, datum: datum || null, project: cat === 'project' || cat === 'school' ? project || null : null }]
     const af = soort === 'betaling' ? { betaald: !!bewerk?.klaar } : { klaar: !!bewerk?.klaar }
-    if (!bewerk) actions.add(lijst, { ...item, ...af })
+    // Nieuwe afspraak: staat je Apple-agenda gekoppeld, dan komt hij daar te staan (en zo ook hier).
+    if (!bewerk && soort === 'afspraak' && inAgenda && agenda.agendaStaat().schrijf) {
+      const tijdelijk = actions.add(lijst, { ...item, ...af })
+      agenda.maak({ titel: t, datum: item.datum, tijd }).then(async (ok) => {
+        if (!ok) { agenda.meld('In je agenda zetten is mislukt. De afspraak staat alleen in Levi HQ.'); return }
+        actions.remove({ lijst, id: tijdelijk })
+        await agenda.ververs(actions)
+      })
+    }
+    else if (!bewerk) actions.add(lijst, { ...item, ...af })
     else if (bewerk.lijst === lijst) actions.update(lijst, bewerk.id, item)
     else actions.verplaats(bewerk.lijst, bewerk.id, lijst, { ...item, ...af })
     onClose()
@@ -47,9 +60,13 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
         <input autoFocus value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="Wat moet er gebeuren?"
           aria-label="Titel" enterKeyHint="done" autoComplete="off" className={veld + ' h-12'} />
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Soort">
-          {SOORTEN.map(([id, l]) => <Chip key={id} active={soort === id} onClick={() => setSoort(id)}>{l}</Chip>)}
-        </div>
+        {uitAgenda
+          ? <p className={`text-xs ${opSlot ? 'text-flare' : 'text-mute'}`}>{opSlot ? agenda.waaromNiet(bewerk) : 'Uit je agenda. Wijzigingen gaan ook naar je agenda.'}</p>
+          : (
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Soort">
+              {SOORTEN.map(([id, l]) => <Chip key={id} active={soort === id} onClick={() => setSoort(id)}>{l}</Chip>)}
+            </div>
+          )}
 
         {soort !== 'betaling' && (
           <div>
@@ -81,6 +98,11 @@ export default function QuickAdd({ open, onClose, defaultCat, bewerk = null }) {
 
         {soort === 'afspraak' && (
           <input type="time" value={tijd} onChange={(e) => setTijd(e.target.value)} aria-label="Tijd" className={veld} />
+        )}
+        {soort === 'afspraak' && !bewerk && agenda.agendaStaat().schrijf && (
+          <button type="button" role="switch" aria-checked={inAgenda} onClick={() => setInAgenda((v) => !v)} className="flex h-10 w-full items-center justify-between rounded-[4px] border border-line px-3 text-xs text-mute">
+            Ook in mijn Apple-agenda zetten <span className={inAgenda ? 'glow-text' : 'text-dim'}>{inAgenda ? 'AAN' : 'UIT'}</span>
+          </button>
         )}
         {soort === 'betaling' && (
           <div className="grid grid-cols-2 gap-2">

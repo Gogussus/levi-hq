@@ -41,3 +41,28 @@ test('een verplaatste keer vervangt die keer; geannuleerd valt weg; ids zijn sta
   assert.deepEqual(kort(r), ['2026-12-14 10:00 Overleg', '2026-12-22 14:00 Overleg (verzet)', '2026-12-28 10:00 Overleg'])
   assert.deepEqual(r.map((i) => i.id), agendaItems(bron, '2026-12-14', '2027-01-31').map((i) => i.id))
 })
+
+import { maakIcs, wijzigIcs } from '../src/lib/ical.js'
+
+test('nieuwe afspraak wordt goed teruggelezen (met tijd, hele dag, leestekens)', () => {
+  const a = maakIcs({ uid: 'n1', titel: 'Koffie; met Sam, 10u', datum: '2026-12-18', tijd: '14:30' })
+  assert.deepEqual(kort(agendaItems(a, '2026-12-01', '2026-12-31')), ['2026-12-18 14:30 Koffie; met Sam, 10u'])
+  assert.ok(a.includes(String.raw`SUMMARY:Koffie\; met Sam\, 10u`))
+  const b = maakIcs({ uid: 'n2', titel: 'Vrije dag', datum: '2026-12-24', tijd: '' })
+  assert.deepEqual(kort(agendaItems(b, '2026-12-01', '2026-12-31')), ['2026-12-24 Vrije dag'])
+  assert.match(b, /DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261225/)
+})
+
+test('wijzigen past titel en tijd aan en laat duur, locatie en melding staan', () => {
+  const bron = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VTIMEZONE', 'TZID:Europe/Amsterdam', 'END:VTIMEZONE', 'BEGIN:VEVENT', 'UID:w1', 'SEQUENCE:2',
+    'DTSTART;TZID=Europe/Amsterdam:20261215T093000', 'DTEND;TZID=Europe/Amsterdam:20261215T110000', 'SUMMARY:Oud', 'LOCATION:Kantoor',
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-PT15M', 'DESCRIPTION:Herinnering', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const uit = wijzigIcs(bron, { titel: 'Nieuw', datum: '2026-12-17', tijd: '13:00' })
+  assert.deepEqual(kort(agendaItems(uit, '2026-12-01', '2026-12-31')), ['2026-12-17 13:00 Nieuw'])
+  const start = uit.match(/DTSTART:(\d{8}T\d{6}Z)/)[1], eind = uit.match(/DTEND:(\d{8}T\d{6}Z)/)[1]
+  const t = (s) => Date.UTC(+s.slice(0, 4), s.slice(4, 6) - 1, +s.slice(6, 8), +s.slice(9, 11), +s.slice(11, 13))
+  assert.equal(t(eind) - t(start), 90 * 60000)
+  for (const stuk of ['LOCATION:Kantoor', 'TRIGGER:-PT15M', 'DESCRIPTION:Herinnering', 'SEQUENCE:3', 'UID:w1', 'BEGIN:VTIMEZONE']) assert.ok(uit.includes(stuk), stuk)
+  assert.equal(uit.match(/SUMMARY:/g).length, 1)
+  assert.equal(uit.match(/DTSTART/g).length, 1)
+})

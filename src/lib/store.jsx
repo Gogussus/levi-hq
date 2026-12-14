@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import seed from '../../data/levi.json'
 import { todayISO, volgende } from './dates.js'
 import { LIJSTEN, allesVuil, legeMeta, naPush, pasToe, stempel, teDuwen } from './sync.js'
+import * as agenda from './agenda.js'
 import { bewaarConfig, controleerConfig, duw, foutTekst, haalClient, haalOp, leesConfig, luister } from './cloud.js'
 
 const KEY = 'levi-hq:v1'
@@ -150,6 +151,12 @@ export function StoreProvider({ children }) {
       }
     },
     remove(it) {
+      const rec = it.lijst === 'afspraken' ? ref.current.data.afspraken.find((x) => x.id === it.id) : null
+      if (rec?.bron === 'agenda') {
+        // Afspraak uit je agenda: daar verwijderen, daarna opnieuw ophalen.
+        if (!agenda.kanWijzigen(rec.id)) { agenda.meld(agenda.waaromNiet(rec)); return }
+        agenda.verwijder(rec.id).then((ok) => { if (!ok) agenda.meld('Verwijderen uit je agenda is mislukt.'); agenda.ververs(actions) })
+      }
       muteer((s) => ({ ...s, [it.lijst]: s[it.lijst].filter((x) => x.id !== it.id) }))
     },
     add(lijst, item) {
@@ -159,6 +166,14 @@ export function StoreProvider({ children }) {
     },
     // Eén regel aanpassen. patch mag ook een functie zijn: (oud) => nieuw.
     update(lijst, id, patch) {
+      const rec = lijst === 'afspraken' ? ref.current.data.afspraken.find((x) => x.id === id) : null
+      if (rec?.bron === 'agenda') {
+        const nieuw = { ...rec, ...(typeof patch === 'function' ? patch(rec) : patch) }
+        if (nieuw.titel !== rec.titel || nieuw.datum !== rec.datum || (nieuw.tijd || '') !== (rec.tijd || '')) {
+          if (!agenda.kanWijzigen(rec.id)) { agenda.meld(agenda.waaromNiet(rec)); return }
+          agenda.wijzig(rec.id, { titel: nieuw.titel, datum: nieuw.datum, tijd: nieuw.tijd || '' }).then((ok) => { if (!ok) agenda.meld('Wijzigen in je agenda is mislukt.'); agenda.ververs(actions) })
+        }
+      }
       muteer((s) => ({ ...s, [lijst]: s[lijst].map((x) => (x.id === id ? { ...x, ...(typeof patch === 'function' ? patch(x) : patch), id: x.id } : x)) }))
     },
     // Van soort wisselen bij bewerken (taak <-> afspraak <-> betaling).
@@ -173,9 +188,9 @@ export function StoreProvider({ children }) {
         let anders = oud.length !== items.length
         const nieuw = items.map((it) => {
           const o = was.get(it.id)
-          if (o && o.titel === it.titel && o.datum === it.datum && (o.tijd || '') === it.tijd) return o
+          if (o && o.titel === it.titel && o.datum === it.datum && (o.tijd || '') === it.tijd && !!o.vast === !!it.vast) return o
           anders = true
-          return { id: it.id, titel: it.titel, categorie: 'privé', datum: it.datum, tijd: it.tijd, klaar: !!o?.klaar, bron: 'agenda' }
+          return { id: it.id, titel: it.titel, categorie: o?.categorie || 'privé', datum: it.datum, tijd: it.tijd, klaar: !!o?.klaar, bron: 'agenda', vast: !!it.vast }
         })
         return anders ? { ...s, afspraken: [...s.afspraken.filter((a) => a.bron !== 'agenda'), ...nieuw] } : s
       })

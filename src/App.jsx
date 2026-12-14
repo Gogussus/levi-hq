@@ -10,6 +10,7 @@ import Boot from './components/Boot.jsx'
 import Command from './components/Command.jsx'
 import Update from './components/Update.jsx'
 import AgendaSheet from './components/AgendaSheet.jsx'
+import { ververs as agendaVervers } from './lib/agenda.js'
 import Hud, { Vlek } from './components/Hud.jsx'
 import AiPage from './pages/AiPage.jsx'
 import Obsidian from './pages/Obsidian.jsx'
@@ -41,7 +42,23 @@ export default function App() {
   const [cloudOpen, setCloudOpen] = useState(false)
   const [bewerk, setBewerk] = useState(null)
   const [agendaOpen, setAgendaOpen] = useState(false)
-  const { cloud } = useStore()
+  const { cloud, actions } = useStore()
+  const [melding, setMelding] = useState('')
+  // Korte melding onderin (bijvoorbeeld als iets in je agenda niet lukt).
+  useEffect(() => {
+    let t = 0
+    const on = (e) => { setMelding(String(e.detail || '')); clearTimeout(t); t = setTimeout(() => setMelding(''), 4500) }
+    window.addEventListener('hq:melding', on)
+    return () => { window.removeEventListener('hq:melding', on); clearTimeout(t) }
+  }, [])
+  // Agenda ophalen: kort na het starten, elke 5 minuten en als je terugkomt in de app.
+  useEffect(() => {
+    if (!hq?.agendaHaal) return
+    const haal = () => { if (!document.hidden) agendaVervers(actions).catch(() => {}) }
+    const eerst = setTimeout(haal, 2500), iv = setInterval(haal, 5 * 60000)
+    window.addEventListener('focus', haal)
+    return () => { clearTimeout(eerst); clearInterval(iv); window.removeEventListener('focus', haal) }
+  }, []) // eslint-disable-line
   const [aiOoit, setAiOoit] = useState(false)
   const [prompt, setPrompt] = useState(null)
   useEffect(() => { if (page === 'ai') setAiOoit(true) }, [page])
@@ -176,6 +193,7 @@ export default function App() {
       <AgendaSheet open={agendaOpen} onClose={sluitAgenda} />
       <CloudSheet open={cloudOpen} onClose={sluitCloud} />
       <Update />
+      {melding && <div role="status" className="glow-box fixed bottom-20 left-1/2 z-[60] max-w-[92vw] -translate-x-1/2 rounded-[5px] border bg-[#0a0a0a] px-4 py-3 text-xs text-white md:bottom-6">{melding}</div>}
       <Command open={cmd} onClose={sluitCmd} stuurAi={stuurAi} paginas={ALLES} nieuw={nieuw} />
     </MotionConfig>
   )
