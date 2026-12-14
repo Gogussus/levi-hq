@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('hq', {
   info: call('app:info'),
   vaultGet: call('vault:get'),
   vaultPick: call('vault:pick'),
+  vaultArchief: call('vault:archief'),
   vaultScan: call('vault:scan'),
   vaultToggle: call('vault:toggle'),
   vaultCapture: call('vault:capture'),

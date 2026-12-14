@@ -172,6 +172,20 @@ ipcMain.handle('vault:capture', (_, { tekst, taak }) => {
     return true
   } catch { return false }
 })
+// Volledige AI-gesprekken als notities in de kluis: Levi HQ/AI-archief/<Claude|ChatGPT>/<naam>.md
+ipcMain.handle('vault:archief', (_, items) => {
+  if (!cfg().vault || !Array.isArray(items)) return { ok: false, aantal: 0 }
+  const schoon = (t) => String(t || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100).replace(/[. ]+$/, '')
+  let aantal = 0
+  for (const it of items.slice(0, 500)) {
+    const map = schoon(it?.map), naam = schoon(it?.naam)
+    if (!map || !naam || typeof it.tekst !== 'string' || it.tekst.length > 4 * 1024 * 1024) continue
+    const abs = binnenKluis(path.join('Levi HQ', 'AI-archief', map, naam + '.md'))
+    if (!abs) continue
+    try { fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, it.tekst); aantal++ } catch {}
+  }
+  return { ok: true, aantal }
+})
 ipcMain.handle('vault:open', (_, pad) => {
   const abs = binnenKluis(pad)
   if (abs) shell.openExternal('obsidian://open?path=' + encodeURIComponent(abs))
