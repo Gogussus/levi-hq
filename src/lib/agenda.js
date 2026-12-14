@@ -22,7 +22,11 @@ export async function ververs(actions) {
   if (r.caldav && !r.caldav.ok) return { fout: r.caldav.fout || 'Agenda ophalen is mislukt. Is er internet?' }
   if (r.links.some((x) => !x.ok)) return { fout: 'Een deellink kon niet worden opgehaald.' }
   const items = new Map()
-  for (const x of r.links) for (const it of agendaItems(x.tekst, van, tot)) items.set(it.id, { ...it, vast: true })
+  // Een link van Brightspace (school) komt onder School te staan.
+  r.links.forEach((x, i) => {
+    const school = /brightspace|d2l/i.test(s.links[i] || '')
+    for (const it of agendaItems(x.tekst, van, tot)) items.set(it.id, { ...it, vast: true, ...(school ? { categorie: 'school' } : {}) })
+  })
   kaart.clear()
   for (const stuk of r.caldav?.stukken || []) for (const it of agendaItems(stuk.tekst, van, tot)) {
     items.set(it.id, { ...it, vast: it.herhaalt || it.meerdaags })

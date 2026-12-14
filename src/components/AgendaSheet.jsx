@@ -83,9 +83,9 @@ export default function AgendaSheet({ open, onClose }) {
         )}
         {hq?.agendaStatus && s && (
           <details className="rounded-[4px] border border-line">
-            <summary className="label cursor-pointer px-3 py-2.5">Deellink (alleen lezen){s.links.length ? ` · ${s.links.length}` : ''}</summary>
+            <summary className="label cursor-pointer px-3 py-2.5">Deellink of Brightspace (alleen lezen){s.links.length ? ` · ${s.links.length}` : ''}</summary>
             <div className="space-y-2 border-t border-line p-3">
-              <p className="text-[11px] leading-relaxed text-dim">Voor agenda's van anderen of een rooster: plak een link die begint met webcal:// of https://, één per regel.</p>
+              <p className="text-[11px] leading-relaxed text-dim">Voor agenda's van anderen of een rooster: plak een link die begint met webcal:// of https://, één per regel. Een link van Brightspace komt vanzelf onder School.</p>
               <textarea value={links} onChange={(e) => setLinks(e.target.value)} rows={2} spellCheck={false} placeholder="webcal://…" aria-label="Deellink van een agenda" className={veld + ' !h-auto py-2 text-xs'} />
               <button type="button" onClick={bewaarLinks} disabled={bezig} className={grijs}>Bewaren</button>
             </div>

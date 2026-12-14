@@ -182,9 +182,9 @@ export function StoreProvider({ children }) {
         let anders = oud.length !== items.length
         const nieuw = items.map((it) => {
           const o = was.get(it.id)
-          if (o && o.titel === it.titel && o.datum === it.datum && (o.tijd || '') === it.tijd && !!o.vast === !!it.vast) return o
+          if (o && o.titel === it.titel && o.datum === it.datum && (o.tijd || '') === it.tijd && !!o.vast === !!it.vast && (!it.categorie || o.categorie === it.categorie)) return o
           anders = true
-          return { id: it.id, titel: it.titel, categorie: o?.categorie || 'privé', datum: it.datum, tijd: it.tijd, klaar: !!o?.klaar, bron: 'agenda', vast: !!it.vast }
+          return { id: it.id, titel: it.titel, categorie: it.categorie || o?.categorie || 'privé', datum: it.datum, tijd: it.tijd, klaar: !!o?.klaar, bron: 'agenda', vast: !!it.vast }
         })
         return anders ? { ...s, afspraken: [...s.afspraken.filter((a) => a.bron !== 'agenda'), ...nieuw] } : s
       })
