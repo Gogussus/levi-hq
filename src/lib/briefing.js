@@ -44,7 +44,7 @@ export function briefing(id, data, today) {
   } else if (id === 'projecten') {
     const p = data.projecten.filter((x) => !x.voorbeeld && x.status !== 'klaar')
     t = `${kop}Dit zijn mijn lopende projecten. Geef per project één concrete volgende stap van maximaal een uur en zeg welk project ik het best kan pauzeren.\n\nProjecten:\n`
-      + p.slice(0, 20).map((x) => `- ${x.naam}${x.klaarOp ? ` (klaar op ${x.klaarOp})` : ''}: volgende: ${(x.volgende || []).map((v) => v.tekst || v).join('; ') || 'niets ingevuld'}; wacht op: ${(x.vanJouNodig || []).map((v) => v.tekst || v).join('; ') || 'niets'}`).join('\n') + '\n'
+      + p.slice(0, 20).map((x) => `- ${x.naam}${x.klaarOp ? ` (klaar op ${x.klaarOp})` : ''}: volgende: ${(x.volgende || []).map((v) => v.tekst || v).join('; ') || 'niets ingevuld'}; wacht op: ${(x.vanJouNodig || []).map((v) => v.tekst || v).join('; ') || 'niets'}${(x.gedaan || []).length ? '; gedaan: ' + x.gedaan.slice(-3).join('; ') : ''}${x.notitie ? '; notitie: ' + String(x.notitie).replace(/\\s+/g, ' ').slice(0, 160) : ''}${(data.chats || []).filter((c) => c.project === x.id && !c.weg).length ? '; AI-gesprekken: ' + (data.chats || []).filter((c) => c.project === x.id && !c.weg).slice(0, 4).map((c) => c.naam).join(', ') : ''}`).join('\n') + '\n'
   } else if (id === 'aiwerk') {
     const c = (data.chats || []).filter((x) => !x.weg && x.status !== 'klaar').sort((a, b) => String(b.gewijzigd || '').localeCompare(String(a.gewijzigd || ''))).slice(0, 40)
     const naam = new Map(data.projecten.map((p) => [p.id, p.naam]))

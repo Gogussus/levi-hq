@@ -188,7 +188,7 @@ export default function App() {
             {page === 'werk' && <ListPage cat="werk" titel="werk" />}
             {page === 'geld' && <ListPage cat="geld" titel="geld" />}
             {page === 'prive' && <ListPage cat="privé" titel="privé" />}
-            {page === 'projecten' && <Projects />}
+            {page === 'projecten' && <Projects openChat={openChat} />}
             {page === 'obsidian' && <Obsidian />}
             {page === 'inrichten' && <Inrichten />}
             {page === 'team' && <Team />}

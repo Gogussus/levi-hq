@@ -29,6 +29,7 @@ export function leesIcs(bron) {
     if (naam === 'UID') e.uid = w.trim()
     else if (naam === 'SUMMARY') e.titel = tekst(w)
     else if (naam === 'DTSTART') e.start = leesTijd(w)
+    else if (naam === 'DTEND') e.eind = leesTijd(w)
     else if (naam === 'RRULE') e.rrule = Object.fromEntries(w.split(';').map((p) => p.split('=')))
     else if (naam === 'EXDATE') for (const x of w.split(',')) { const t = leesTijd(x); if (t) e.exdate.push(iso(t.d)) }
     else if (naam === 'RECURRENCE-ID') e.vervangt = leesTijd(w)
@@ -78,12 +79,27 @@ export function agendaItems(bron, van, tot) {
   const vervangen = new Map()
   for (const e of alle) if (e.vervangt) vervangen.set(e.uid, [...(vervangen.get(e.uid) || []), iso(e.vervangt.d)])
   const uit = new Map()
+  const schuif = (datum, n) => { const [y, m, d] = datum.split('-').map(Number); return iso(new Date(y, m - 1, d + n)) }
   for (const e of alle) {
     const tijd = e.start.heleDag ? '' : `${pad(e.start.d.getHours())}:${pad(e.start.d.getMinutes())}`
-    const dagen = e.vervangt ? data({ ...e, rrule: null }, van, tot) : data(e, van, tot).filter((d) => !(vervangen.get(e.uid) || []).includes(d))
-    for (const datum of dagen) {
-      const id = `ical-${hash(e.uid)}-${datum}`
-      uit.set(id, { id, titel: e.titel || 'Afspraak', datum, tijd, herhaalt: !!(e.rrule || e.vervangt) })
+    // Hoeveel dagen beslaat hij? Hele dag: het einde telt niet mee. Met tijd: tot en met de dag van het einde
+    // (eindigt hij precies om middernacht, dan telt die dag niet mee).
+    let n = 1
+    if (e.eind && e.eind.d > e.start.d) {
+      const s0 = new Date(e.start.d.getFullYear(), e.start.d.getMonth(), e.start.d.getDate())
+      const laatste = new Date(e.eind.d.getTime() - 1)
+      n = Math.min(60, Math.max(1, Math.round((new Date(laatste.getFullYear(), laatste.getMonth(), laatste.getDate()) - s0) / 864e5) + 1))
+    }
+    // Ook afspraken die vóór de periode beginnen maar erin doorlopen.
+    const vroeg = n > 1 ? schuif(van, -(n - 1)) : van
+    const dagen = e.vervangt ? data({ ...e, rrule: null }, vroeg, tot) : data(e, vroeg, tot).filter((d) => !(vervangen.get(e.uid) || []).includes(d))
+    for (const begin of dagen) {
+      for (let k = 0; k < n; k++) {
+        const datum = k ? schuif(begin, k) : begin
+        if (datum < van || datum > tot) continue
+        const id = `ical-${hash(e.uid)}-${begin}${k ? 'd' + k : ''}`
+        uit.set(id, { id, titel: (e.titel || 'Afspraak') + (n > 1 ? ` (dag ${k + 1}/${n})` : ''), datum, tijd: k ? '' : tijd, herhaalt: !!(e.rrule || e.vervangt), meerdaags: n > 1 })
+      }
     }
   }
   return [...uit.values()].sort((a, b) => (a.datum + a.tijd).localeCompare(b.datum + b.tijd))

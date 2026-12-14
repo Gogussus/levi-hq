@@ -25,8 +25,8 @@ export async function ververs(actions) {
   for (const x of r.links) for (const it of agendaItems(x.tekst, van, tot)) items.set(it.id, { ...it, vast: true })
   kaart.clear()
   for (const stuk of r.caldav?.stukken || []) for (const it of agendaItems(stuk.tekst, van, tot)) {
-    items.set(it.id, { ...it, vast: it.herhaalt })
-    kaart.set(it.id, { href: stuk.href, vast: it.herhaalt })
+    items.set(it.id, { ...it, vast: it.herhaalt || it.meerdaags })
+    kaart.set(it.id, { href: stuk.href, vast: it.herhaalt || it.meerdaags })
   }
   staat.geladen = true
   actions.zetAgenda([...items.values()])
@@ -35,7 +35,7 @@ export async function ververs(actions) {
 
 export const kanWijzigen = (id) => { const k = kaart.get(id); return !!k && !k.vast }
 const WAAROM = 'Deze afspraak wijzig je in je agenda-app.'
-export const waaromNiet = (rec) => (!hq?.agendaSchrijf ? 'Agenda-afspraken wijzig je in de desktop-app of in je agenda-app.' : rec?.vast ? 'Herhalende afspraken wijzig je in je agenda-app.' : !staat.geladen ? 'De agenda wordt nog geladen. Probeer het zo opnieuw.' : WAAROM)
+export const waaromNiet = (rec) => (!hq?.agendaSchrijf ? 'Agenda-afspraken wijzig je in de desktop-app of in je agenda-app.' : rec?.vast ? 'Herhalende en meerdaagse afspraken wijzig je in je agenda-app.' : !staat.geladen ? 'De agenda wordt nog geladen. Probeer het zo opnieuw.' : WAAROM)
 
 export async function maak({ titel, datum, tijd }) {
   const uid = (crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`).toUpperCase()

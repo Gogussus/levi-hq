@@ -6,6 +6,7 @@ import { PageHead } from './ListPage.jsx'
 import { useStore } from '../lib/store.jsx'
 import { sorteer, vanTaak } from '../lib/items.js'
 import { beslissingen } from '../lib/team.js'
+import { chatsVoorProject } from '../lib/chats.js'
 import { diff, fmt, over, parse, rel } from '../lib/dates.js'
 
 const STATUS = ['loopt', 'wacht', 'klaar']
@@ -43,8 +44,13 @@ const Weg = ({ onClick, wat }) => (
   <button onClick={onClick} aria-label={`${wat} verwijderen`} className="ml-auto grid h-6 w-6 shrink-0 place-items-center text-dim opacity-0 hover:text-flare focus-visible:opacity-100 group-hover/r:opacity-100 [@media(hover:none)]:opacity-60"><X size={13} /></button>
 )
 
-function Project({ p, taken, startOpen, i = 0, vanTeam = null }) {
-  const { today, actions } = useStore()
+const AI = { claude: 'Claude', chatgpt: 'ChatGPT', beide: 'Claude + ChatGPT', idee: 'Idee' }
+function Project({ p, taken, startOpen, i = 0, vanTeam = null, openChat }) {
+  const { data, today, actions } = useStore()
+  const ai = chatsVoorProject(p, data.chats)
+  const [notitie, setNotitie] = useState(p.notitie || '')
+  const zetChat = (c, patch) => actions.update('projecten', c.id, patch)
+  const openAi = (c) => (c.url ? (window.hq && openChat ? openChat(c.bron, c.url) : window.open(c.url, '_blank', 'noopener')) : (window.location.hash = '#/aiwerk'))
   const [open, setOpen] = useState(startOpen)
   const [hernoem, setHernoem] = useState(null)
   const zet = (patch) => actions.update('projecten', p.id, patch)
@@ -63,6 +69,8 @@ function Project({ p, taken, startOpen, i = 0, vanTeam = null }) {
           <div className={`truncate text-[15px] font-bold ${p.status === 'klaar' ? 'text-dim line-through' : ''}`}>{p.naam}</div>
           <div className="mt-1 text-[11px] uppercase tracking-widest text-mute">
             {p.status || 'loopt'}
+            {gedaan.length + volgende.length > 0 && <> · {Math.round((gedaan.length / (gedaan.length + volgende.length)) * 100)}%</>}
+            {ai.vast.length > 0 && <> · {ai.vast.length} AI</>}
             {volgende.length > 0 && <> · <span className="normal-case tracking-normal text-white/70">{volgende[0]}</span></>}
             {vanTeam?.open.length > 0 && <> · <span className="glow-text">{vanTeam.open.length} beslissing{vanTeam.open.length === 1 ? '' : 'en'}</span></>}
             {nodig.length > 0 && <> · <span className={urgent ? 'glow-text' : ''}>{nodig.length} van jou nodig</span></>}
@@ -139,6 +147,40 @@ function Project({ p, taken, startOpen, i = 0, vanTeam = null }) {
                   className="mt-3 h-8 rounded-[3px] border border-line bg-black px-2 text-xs text-mute outline-none focus:border-white" />
               </Blok>
             </div>
+            {gedaan.length + volgende.length > 0 && (
+              <div className="flex h-1 gap-px bg-white/[0.12]" role="progressbar" aria-label="Voortgang" aria-valuemin={0} aria-valuemax={gedaan.length + volgende.length} aria-valuenow={gedaan.length}>
+                <span className="bg-flare shadow-[0_0_10px_rgba(255,45,45,.7)]" style={{ flex: gedaan.length }} /><span className="bg-white/10" style={{ flex: volgende.length }} />
+              </div>
+            )}
+            <div className="grid gap-px border-t border-line bg-white/[0.12] sm:grid-cols-2">
+              <Blok titel="AI-gesprekken" n={ai.vast.length}>
+                <ul className="space-y-1 text-[13px]">
+                  {ai.vast.slice(0, 8).map((c) => (
+                    <li key={c.id} className="group/r flex items-start gap-2">
+                      <button type="button" onClick={() => openAi(c)} className={`min-w-0 flex-1 truncate text-left hover:text-white ${c.status === 'klaar' ? 'text-dim line-through' : 'text-white/85'}`} title={c.prompts?.[0] || c.naam}>{c.naam}</button>
+                      <span className="shrink-0 text-[10px] uppercase tracking-widest text-dim">{AI[c.bron] || c.bron}</span>
+                      <Weg wat={c.naam} onClick={() => zetChat(c, { project: null, nietBij: [...(c.nietBij || []), p.id] })} />
+                    </li>
+                  ))}
+                  {ai.voorstel.map((c) => (
+                    <li key={c.id} className="flex items-start gap-2 text-mute">
+                      <button type="button" onClick={() => zetChat(c, { project: p.id })} aria-label={`${c.naam} koppelen aan ${p.naam}`} title="Hoort bij dit project"
+                        className="mt-0.5 grid h-[15px] w-[15px] shrink-0 place-items-center rounded-[3px] border border-dashed border-white/40 hover:border-flare hover:text-flare"><Plus size={10} /></button>
+                      <span className="min-w-0 flex-1 truncate" title={c.prompts?.[0] || c.naam}>{c.naam}</span>
+                      <button type="button" onClick={() => zetChat(c, { nietBij: [...(c.nietBij || []), p.id] })} aria-label={`${c.naam} hoort niet bij ${p.naam}`} title="Hoort hier niet bij" className="shrink-0 text-dim hover:text-flare"><X size={12} /></button>
+                    </li>
+                  ))}
+                </ul>
+                {ai.vast.length + ai.voorstel.length === 0 && <p className="text-xs text-dim">Nog geen gesprekken. Koppel ze op <a href="#/aiwerk" className="underline hover:text-white">AI-werk</a>.</p>}
+                {ai.voorstel.length > 0 && <p className="mt-2 text-[10px] uppercase tracking-widest text-dim">+ = hoort erbij · × = niet</p>}
+                {ai.vast.length > 8 && <a href="#/aiwerk" className="mt-2 block text-xs text-mute underline hover:text-white">alle {ai.vast.length} op AI-werk</a>}
+              </Blok>
+              <Blok titel="Notities">
+                <textarea value={notitie} onChange={(e) => setNotitie(e.target.value)} onBlur={() => { if (notitie !== (p.notitie || '')) zet({ notitie }) }} rows={4} maxLength={4000}
+                  placeholder="Ideeën, links, waar je gebleven was…" aria-label={`Notities bij ${p.naam}`}
+                  className="w-full resize-y rounded-[3px] border border-line bg-black px-2 py-1.5 text-[13px] leading-relaxed text-white/85 outline-none placeholder:text-dim focus:border-white" />
+              </Blok>
+            </div>
             {taken.length > 0 && (
               <div className="border-t border-line">
                 <div className="label px-4 pt-3">Taken</div>
@@ -169,7 +211,7 @@ function Project({ p, taken, startOpen, i = 0, vanTeam = null }) {
   )
 }
 
-export default function Projects() {
+export default function Projects({ openChat }) {
   const { data, actions } = useStore()
   const [naam, setNaam] = useState('')
   const taken = data.taken.map(vanTaak).sort(sorteer)
@@ -203,7 +245,7 @@ export default function Projects() {
       )}
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {projecten.map((p, i) => (
-          <Project key={p.id} i={i} p={p} startOpen={!leegProject(p) && p.status !== 'klaar'} taken={taken.filter((t) => t.project === p.id)} vanTeam={teamProject && p.naam.toLowerCase().includes(teamProject) ? teamInfo : null} />
+          <Project key={p.id} i={i} p={p} startOpen={!leegProject(p) && p.status !== 'klaar'} taken={taken.filter((t) => t.project === p.id)} vanTeam={teamProject && p.naam.toLowerCase().includes(teamProject) ? teamInfo : null} openChat={openChat} />
         ))}
       </div>
       <form onSubmit={maak} className="panel flex items-center gap-2 p-2">

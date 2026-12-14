@@ -66,3 +66,17 @@ test('wijzigen past titel en tijd aan en laat duur, locatie en melding staan', (
   assert.equal(uit.match(/SUMMARY:/g).length, 1)
   assert.equal(uit.match(/DTSTART/g).length, 1)
 })
+
+test('meerdaagse afspraak staat op elke dag, ook als hij voor de periode begon', () => {
+  const ics = (extra) => `BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:reis\r\nSUMMARY:Zwitserland\r\n${extra}\r\nEND:VEVENT\r\nEND:VCALENDAR`
+  const hele = agendaItems(ics('DTSTART;VALUE=DATE:20261215\r\nDTEND;VALUE=DATE:20261219'), '2026-12-01', '2026-12-31')
+  assert.deepEqual(hele.map((x) => [x.datum, x.titel, x.tijd]), [['2026-12-15', 'Zwitserland (dag 1/4)', ''], ['2026-12-16', 'Zwitserland (dag 2/4)', ''], ['2026-12-17', 'Zwitserland (dag 3/4)', ''], ['2026-12-18', 'Zwitserland (dag 4/4)', '']])
+  assert.equal(new Set(hele.map((x) => x.id)).size, 4); assert.ok(hele.every((x) => x.meerdaags))
+  const tijd = agendaItems(ics('DTSTART:20261215T180000\r\nDTEND:20261217T100000'), '2026-12-01', '2026-12-31')
+  assert.deepEqual(tijd.map((x) => [x.datum, x.tijd]), [['2026-12-15', '18:00'], ['2026-12-16', ''], ['2026-12-17', '']])
+  assert.deepEqual(agendaItems(ics('DTSTART;VALUE=DATE:20261215\r\nDTEND;VALUE=DATE:20261219'), '2026-12-17', '2026-12-31').map((x) => x.datum), ['2026-12-17', '2026-12-18'])
+  // gewone afspraken blijven één regel: één hele dag, een avond tot middernacht, een uur
+  for (const e of ['DTSTART;VALUE=DATE:20261215\r\nDTEND;VALUE=DATE:20261216', 'DTSTART:20261215T200000\r\nDTEND:20261216T000000', 'DTSTART:20261215T100000\r\nDTEND:20261215T110000', 'DTSTART:20261215T100000']) {
+    const r = agendaItems(ics(e), '2026-12-01', '2026-12-31'); assert.deepEqual([r.length, r[0].titel, r[0].meerdaags], [1, 'Zwitserland', false], e)
+  }
+})

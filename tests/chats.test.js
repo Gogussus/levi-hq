@@ -93,3 +93,15 @@ test('live meelezen: jouw keuzes blijven, weggehaald komt niet terug, verkeerde 
   const n = verwerkLive([], 'chatgpt', { host: 'chatgpt.com', open: 'nieuw-0000-1111-2222', titel: 'ChatGPT', lijst: [], prompts: ['Verzin een naam voor mijn crawler'] }, 'x')
   assert.deepEqual([n[0].naam, n[0].aantal], ['Verzin een naam voor mijn crawler', 1])
 })
+
+import { chatsVoorProject } from '../src/lib/chats.js'
+test('gesprekken bij een project: gekoppeld, voorstel op naam, verworpen en algemene woorden tellen niet', () => {
+  const chats = [
+    { id: 1, naam: 'Pitch schrijven', project: 'g' }, { id: 2, naam: 'Grobuz logo ideeën' }, { id: 3, naam: 'Vraag', prompts: ['hoe maak ik voor grobuz een landingspagina'] },
+    { id: 4, naam: 'Grobuz oud', nietBij: ['g'] }, { id: 5, naam: 'Grobuz weg', weg: true }, { id: 6, naam: 'Grobuz elders', project: 'x' }, { id: 7, naam: 'Escape characters in regex' }, { id: 8, naam: 'Scriptie over secrep hoofdstuk' },
+  ]
+  const g = chatsVoorProject({ id: 'g', naam: 'Grobuz' }, chats)
+  assert.deepEqual([g.vast.map((c) => c.id), g.voorstel.map((c) => c.id).sort()], [[1], [2, 3]])
+  assert.deepEqual(chatsVoorProject({ id: 'e', naam: 'Escape Room Designer' }, chats).voorstel, [])
+  assert.deepEqual(chatsVoorProject({ id: 's', naam: 'Afstuderen SecRep' }, chats).voorstel.map((c) => c.id), [8])
+})

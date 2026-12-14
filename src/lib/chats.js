@@ -152,3 +152,22 @@ export function verwerkLive(bestaand, bron, snap, nu = new Date().toISOString())
   }
   return uit
 }
+
+// ── Gesprekken bij een project ──────────────────────────────────────
+// vast = door jou gekoppeld. voorstel = de projectnaam (of een kenmerkend woord eruit) komt voor in
+// de titel of je eerste vraag; dat bevestig of verwerp je zelf.
+const ALGEMEEN = new Set(['project', 'projecten', 'minor', 'school', 'werk', 'designer', 'design', 'website', 'webshop', 'nieuwe', 'nieuw', 'plan', 'planning', 'idee', 'ideeen', 'test', 'dagtest', 'security', 'room', 'escape'])
+const woorden = (naam) => String(naam || '').toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter((w) => w.length >= 5 && !ALGEMEEN.has(w))
+export function chatsVoorProject(p, chats) {
+  const naam = String(p.naam || '').toLowerCase().trim(), kern = woorden(p.naam)
+  const op = (a, b) => String(b.gewijzigd || b.gezien || '').localeCompare(String(a.gewijzigd || a.gezien || ''))
+  const vast = [], voorstel = []
+  for (const c of chats) {
+    if (c.weg) continue
+    if (c.project === p.id) { vast.push(c); continue }
+    if (c.project || (c.nietBij || []).includes(p.id)) continue
+    const tekst = `${c.naam} ${c.prompts?.[0] || ''}`.toLowerCase()
+    if ((naam.length >= 4 && tekst.includes(naam)) || kern.some((w) => new RegExp(`(^|[^a-z0-9])${w}`).test(tekst))) voorstel.push(c)
+  }
+  return { vast: vast.sort(op), voorstel: voorstel.sort(op).slice(0, 8) }
+}
