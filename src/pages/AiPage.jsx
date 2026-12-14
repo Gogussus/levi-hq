@@ -10,7 +10,7 @@ const TABS = [['claude', 'Claude', 'https://claude.ai/new'], ['chatgpt', 'ChatGP
 export default function AiPage({ zichtbaar, prompt }) {
   const [tab, setTab] = useState('claude')
   const [tekst, setTekst] = useState('')
-  const { data, today } = useStore()
+  const { data, today, actions } = useStore()
   const refs = { claude: useRef(null), chatgpt: useRef(null) }
 
   const stuur = (doel, t) => {
@@ -32,11 +32,11 @@ export default function AiPage({ zichtbaar, prompt }) {
 
   return (
     <div className={zichtbaar ? 'flex h-[calc(100dvh-7.75rem)] flex-col gap-3' : 'hidden'}>
-      <form onSubmit={(e) => { e.preventDefault(); stuur(tab, tekst); setTekst('') }} className="panel flex items-center gap-2 p-2">
+      <form onSubmit={(e) => { e.preventDefault(); actions.logPrompt(tab, tekst); stuur(tab, tekst); setTekst('') }} className="panel flex items-center gap-2 p-2">
         <span className="glow-text pl-2">&gt;</span>
         <input value={tekst} onChange={(e) => setTekst(e.target.value)} placeholder="Prompt…" aria-label="Prompt"
           className="kaal h-10 min-w-0 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-dim" />
-        <button type="button" onClick={() => { stuur('beide', tekst); setTekst('') }} disabled={!tekst.trim()}
+        <button type="button" onClick={() => { actions.logPrompt('beide', tekst); stuur('beide', tekst); setTekst('') }} disabled={!tekst.trim()}
           className="h-10 rounded-[4px] border border-line px-3 text-xs text-mute hover:text-white disabled:opacity-30">naar beide</button>
         <button type="submit" disabled={!tekst.trim()} aria-label="Versturen" className="grid h-10 w-10 place-items-center rounded-[4px] bg-blood text-white disabled:opacity-30"><ArrowUp size={18} /></button>
       </form>

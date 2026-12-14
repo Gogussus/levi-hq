@@ -30,6 +30,7 @@ export function gidsStand(data, cloud, hand = leesHand()) {
     prive: cat('privé') || !!hand.prive,
     routines: data.taken.some((t) => echt(t) && t.herhaling && t.herhaling !== 'geen') || !!hand.routines,
     ai: !!hand.ai,
+    aiwerk: (data.chats || []).some((c) => c.url && !c.weg) || !!hand.aiwerk,
     obsidian: !!hand.obsidian,
     opdracht: !!hand.opdracht,
     ritme: !!hand.ritme,
@@ -188,6 +189,18 @@ export default function Inrichten() {
         <p><b>AI-opdrachten.</b> Bovenaan de AI-pagina staan knoppen als <span className="text-white">Plan mijn dag</span>, <span className="text-white">Plan mijn week</span>, <span className="text-white">Wat moet eerst?</span> en <span className="text-white">Studieplan</span>. Die sturen je open taken, afspraken en deadlines mee, zodat de AI een plan maakt met jouw echte gegevens. Ze staan ook in de opdrachtbalk: typ <span className="text-white">plan</span>.</p>
         <p className="text-dim">Werk-laptop: zet geen vertrouwelijke werkinformatie in je privé-AI-accounts.</p>
         <a href="#/ai" className={rood}>Naar AI</a>
+      </>
+    ) },
+    { id: 'aiwerk', titel: 'AI-werk: al je gesprekken en ideeën op één plek', tijd: '5 min + wachten op mail', hand: true, inhoud: (
+      <>
+        <p>Op <b>AI-werk</b> staat alles waar je met Claude en ChatGPT mee bezig bent en was: per gesprek de titel, de datum en je eigen vragen. Je koppelt een gesprek aan een project, vinkt het af als je klaar bent of haalt het weg.</p>
+        <ol className="list-decimal space-y-1 pl-5">
+          <li>Vraag bij Claude en bij ChatGPT een <b>export</b> aan (de stappen staan op de pagina). Je krijgt een mail met een zip.</li>
+          <li>Kies die zip op de pagina AI-werk. Klaar.</li>
+          <li>Herhaal dat af en toe om bij te werken. Wat je afgerond of weggehaald hebt blijft zo.</li>
+        </ol>
+        <p>Elke vraag die je via Levi HQ stelt en elk idee dat je bovenaan die pagina typt wordt vanzelf bewaard. Zo raak je geen prompt meer kwijt.</p>
+        <a href="#/aiwerk" className={rood}>Naar AI-werk</a>
       </>
     ) },
     hq && { id: 'obsidian', titel: 'Notities (Obsidian)', tijd: '2 min', hand: true, inhoud: (

@@ -182,6 +182,12 @@ export default function Projects() {
         <div className="num text-3xl md:text-4xl"><CountUp value={nodig} /></div>
         <div className="label mt-1">van jou nodig</div>
       </PageHead>
+      {data.chats.some((c) => !c.weg) && (
+        <a href="#/aiwerk" className="panel flex min-h-12 items-center justify-between gap-4 px-4 py-3 text-sm hover:border-white/40">
+          <span><span className="text-flare">▸</span> <span className="font-bold text-white">AI-werk</span> <span className="text-mute">— je gesprekken, prompts en ideeën</span></span>
+          <span className="num shrink-0 text-mute">{data.chats.filter((c) => !c.weg && c.status !== 'klaar').length} lopend</span>
+        </a>
+      )}
       <div className="grid items-start gap-4 xl:grid-cols-2">
         {projecten.map((p, i) => (
           <Project key={p.id} i={i} p={p} startOpen={!leegProject(p) && p.status !== 'klaar'} taken={taken.filter((t) => t.project === p.id)} />

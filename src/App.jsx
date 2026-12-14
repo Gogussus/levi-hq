@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, NotebookPen, Plus, TerminalSquare, User } from 'lucide-react'
+import { Bot, Briefcase, Cloud, CloudOff, Database, Euro, FolderKanban, GraduationCap, House, ListChecks, MessagesSquare, NotebookPen, Plus, TerminalSquare, User } from 'lucide-react'
 import AsciiDrift from './components/AsciiDrift.jsx'
 import QuickAdd from './components/QuickAdd.jsx'
 import DataSheet from './components/DataSheet.jsx'
@@ -18,6 +18,7 @@ import Home from './pages/Home.jsx'
 import ListPage from './pages/ListPage.jsx'
 import Projects from './pages/Projects.jsx'
 import Inrichten from './pages/Inrichten.jsx'
+import AiWerk from './pages/AiWerk.jsx'
 
 const NAV = [
   { id: 'home', label: 'Home', icon: House },
@@ -31,7 +32,7 @@ const NAV = [
 const hq = typeof window !== 'undefined' ? window.hq : null
 const EXTRA = hq ? [{ id: 'ai', label: 'AI', icon: Bot }, { id: 'obsidian', label: 'Obsidian', icon: NotebookPen }] : []
 // De inrichtgids staat op de pc in het menu; op de telefoon open je hem vanaf Home.
-const ALLES = [...NAV, ...EXTRA, { id: 'inrichten', label: 'Inrichten', icon: ListChecks }]
+const ALLES = [...NAV, ...EXTRA, { id: 'aiwerk', label: 'AI-werk', icon: MessagesSquare }, { id: 'inrichten', label: 'Inrichten', icon: ListChecks }]
 const lees = () => {
   const id = window.location.hash.replace(/^#\/?/, '')
   return ALLES.some((n) => n.id === id) ? id : 'home'
@@ -105,7 +106,8 @@ export default function App() {
   const openCloud = useCallback(() => { setDataOpen(false); setCloudOpen(true) }, [])
   const sluitData = useCallback(() => setDataOpen(false), [])
   const sluitCmd = useCallback(() => setCmd(false), [])
-  const stuurAi = useCallback((doel, tekst) => { setPrompt({ doel, tekst, n: Date.now() }); window.location.hash = '#/ai' }, [])
+  // Elke vraag die je via HQ stelt wordt bewaard bij AI-werk (stil = niet bewaren, voor de vaste AI-opdrachten).
+  const stuurAi = useCallback((doel, tekst, stil) => { if (!stil) actions.logPrompt(doel, tekst); setPrompt({ doel, tekst, n: Date.now() }); window.location.hash = '#/ai' }, []) // eslint-disable-line
 
   const CloudIcoon = cloud.email && cloud.status !== 'offline' && cloud.status !== 'fout' ? Cloud : CloudOff
   const cat = ['school', 'werk', 'geld'].includes(page) ? page : page === 'projecten' ? 'project' : 'privé'
@@ -174,6 +176,7 @@ export default function App() {
             {page === 'projecten' && <Projects />}
             {page === 'obsidian' && <Obsidian />}
             {page === 'inrichten' && <Inrichten />}
+            {page === 'aiwerk' && <AiWerk stuurAi={stuurAi} />}
           </div>
           {aiOoit && <AiPage zichtbaar={page === 'ai'} prompt={prompt} />}
         </main>

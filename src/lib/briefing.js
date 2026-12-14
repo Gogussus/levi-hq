@@ -10,6 +10,7 @@ export const BRIEFINGS = [
   { id: 'school', naam: 'Studieplan', sub: 'terugrekenen vanaf je deadlines' },
   { id: 'geld', naam: 'Geldcheck', sub: 'vaste lasten op een rij' },
   { id: 'projecten', naam: 'Projecten vlot trekken', sub: 'volgende stap per project' },
+  { id: 'aiwerk', naam: 'Waar sta ik?', sub: 'overzicht van al je AI-werk' },
 ]
 
 const MAX = 2600 // de vraag gaat via een link; te lang wordt afgekapt door de browser
@@ -44,6 +45,11 @@ export function briefing(id, data, today) {
     const p = data.projecten.filter((x) => !x.voorbeeld && x.status !== 'klaar')
     t = `${kop}Dit zijn mijn lopende projecten. Geef per project één concrete volgende stap van maximaal een uur en zeg welk project ik het best kan pauzeren.\n\nProjecten:\n`
       + p.slice(0, 20).map((x) => `- ${x.naam}${x.klaarOp ? ` (klaar op ${x.klaarOp})` : ''}: volgende: ${(x.volgende || []).map((v) => v.tekst || v).join('; ') || 'niets ingevuld'}; wacht op: ${(x.vanJouNodig || []).map((v) => v.tekst || v).join('; ') || 'niets'}`).join('\n') + '\n'
+  } else if (id === 'aiwerk') {
+    const c = (data.chats || []).filter((x) => !x.weg && x.status !== 'klaar').sort((a, b) => String(b.gewijzigd || '').localeCompare(String(a.gewijzigd || ''))).slice(0, 40)
+    const naam = new Map(data.projecten.map((p) => [p.id, p.naam]))
+    t = `${kop}Dit zijn de onderwerpen waar ik de laatste tijd met AI aan werkte, met mijn eerste vraag erbij. Groepeer ze per thema of project, zeg per groep waar ik waarschijnlijk sta en wat de logische volgende stap is, en noem wat ik kan afsluiten.\n\nGesprekken:\n`
+      + c.map((x) => `- ${x.naam} (${(x.gewijzigd || '').slice(0, 10)}${x.project && naam.get(x.project) ? ', project ' + naam.get(x.project) : ''}): ${String(x.prompts?.[0] || '').replace(/\s+/g, ' ').slice(0, 110)}`).join('\n') + '\n'
   } else return ''
   if (!/\n- /.test(t)) t += '\n(Er staat hiervoor nog niets in mijn overzicht. Stel me eerst vragen om het in te vullen.)\n'
   return t.length > MAX ? t.slice(0, MAX).replace(/\n[^\n]*$/, '') + '\n- (lijst ingekort)' : t.trim()

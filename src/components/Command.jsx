@@ -62,12 +62,12 @@ export default function Command({ open, onClose, stuurAi, paginas, nieuw }) {
     const zet = (groep, label, sub, Icon, run, extra) => uit.push({ groep, label, sub, Icon, run, ...extra })
     const open_ = (doel) => async () => ((await hq.open(doel)) ? true : 'Openen is mislukt.')
     // AI-opdracht: in de app naar Claude (op de AI-pagina kies je zelf); op de website in een nieuw tabblad.
-    const vraagAi = (b) => () => { const t = briefing(b.id, data, today); hq ? stuurAi('claude', t) : window.open(aiUrl('claude', t), '_blank', 'noopener'); return true }
+    const vraagAi = (b) => () => { const t = briefing(b.id, data, today); hq ? stuurAi('claude', t, true) : window.open(aiUrl('claude', t), '_blank', 'noopener'); return true }
     const acties = () => {
       const a = {
         taak: () => zet('Actie', `Taak toevoegen: ${q}`, 'vandaag', Plus, () => { actions.add('taken', { titel: q, categorie: 'privé', datum: today, klaar: false, project: null }); return true }),
-        claude: () => zet('Actie', `Vraag Claude: ${q}`, '', Bot, () => { hq ? stuurAi('claude', q) : window.open(aiUrl('claude', q), '_blank', 'noopener'); return true }),
-        chatgpt: () => zet('Actie', `Vraag ChatGPT: ${q}`, '', Bot, () => { hq ? stuurAi('chatgpt', q) : window.open(aiUrl('chatgpt', q), '_blank', 'noopener'); return true }),
+        claude: () => zet('Actie', `Vraag Claude: ${q}`, '', Bot, () => { hq ? stuurAi('claude', q) : (actions.logPrompt('claude', q), window.open(aiUrl('claude', q), '_blank', 'noopener')); return true }),
+        chatgpt: () => zet('Actie', `Vraag ChatGPT: ${q}`, '', Bot, () => { hq ? stuurAi('chatgpt', q) : (actions.logPrompt('chatgpt', q), window.open(aiUrl('chatgpt', q), '_blank', 'noopener')); return true }),
         beide: () => hq && zet('Actie', `Vraag Claude en ChatGPT: ${q}`, 'tegelijk', Bot, () => { stuurAi('beide', q); return true }),
         obsidian: () => zet('Actie', `Naar Obsidian Inbox: ${q}`, '', NotebookPen, async () => {
           if (!hq) { window.location.href = `obsidian://new?file=Inbox&append=true&content=${encodeURIComponent('- ' + q)}`; return true }

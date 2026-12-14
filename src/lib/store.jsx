@@ -4,6 +4,7 @@ import { todayISO } from './dates.js'
 import { vinkHerhalend } from './items.js'
 import { LIJSTEN, allesVuil, legeMeta, naPush, pasToe, stempel, teDuwen } from './sync.js'
 import * as agenda from './agenda.js'
+import { voegSamen } from './chats.js'
 import { bewaarConfig, controleerConfig, duw, foutTekst, haalClient, haalOp, leesConfig, luister } from './cloud.js'
 
 const KEY = 'levi-hq:v1'
@@ -15,6 +16,8 @@ const normaliseer = (d) => {
   for (const k of LIJSTEN) uit[k] = Array.isArray(d[k]) ? d[k].filter((x) => x && typeof x === 'object' && x.id != null) : []
   // Oude verzonnen voorbeelden worden automatisch verwijderd.
   for (const k of ['taken', 'betalingen', 'afspraken']) uit[k] = uit[k].filter((x) => !x.voorbeeld)
+  // AI-gesprekken staan in dezelfde lijst als projecten (soort 'chat'), zodat ze zonder extra tabel meesynchroniseren.
+  if (Array.isArray(d.chats)) uit.projecten = [...uit.projecten.filter((p) => p.soort !== 'chat'), ...d.chats.filter((c) => c && typeof c === 'object' && c.id != null).map((c) => ({ ...c, soort: 'chat' }))]
   uit.projecten = uit.projecten.map((p) => (p.voorbeeld ? { id: p.id, naam: p.naam, status: 'loopt', gedaan: [], volgende: [], vanJouNodig: [], klaarOp: null } : p))
   return uit
 }
@@ -25,6 +28,7 @@ const laad = () => {
   try { const m = JSON.parse(localStorage.getItem(KEY_SYNC) || 'null'); if (m && typeof m.vuil === 'object') meta = { ...legeMeta(), ...m } } catch {}
   return { data: data || start(), meta: meta || legeMeta() }
 }
+const isChat = (p) => p?.soort === 'chat'
 const uid = (p) => `${p}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 const Ctx = createContext(null)
@@ -184,10 +188,26 @@ export function StoreProvider({ children }) {
     importeer(obj) {
       const d = normaliseer(obj)
       if (!d) return false
-      muteer(() => d)
+      // Staan er geen AI-gesprekken in het bestand, dan blijven die van nu bewaard.
+      muteer((s) => (Array.isArray(obj.chats) ? d : { ...d, projecten: [...d.projecten, ...s.projecten.filter(isChat)] }))
       return true
     },
-    reset() { muteer(() => start()) },
+    // Je prompts en ideeën blijven staan, ook als je de rest terugzet.
+    reset() { muteer((s) => { const d = start(); return { ...d, projecten: [...d.projecten, ...s.projecten.filter(isChat)] } }) },
+    // Gesprekken uit een export van Claude of ChatGPT samenvoegen met wat er al staat.
+    chatsImport(nieuw) {
+      const r = voegSamen(ref.current.data.projecten.filter(isChat), nieuw)
+      muteer((s) => ({ ...s, projecten: [...s.projecten.filter((p) => !isChat(p)), ...r.lijst] }))
+      return r
+    },
+    // Elke prompt die je via HQ verstuurt (en elk los idee) wordt bewaard.
+    logPrompt(bron, tekst) {
+      const t = String(tekst || '').trim()
+      if (!t) return
+      const nu = new Date().toISOString()
+      if (ref.current.data.projecten.some((p) => isChat(p) && p.prompts?.[0] === t.slice(0, 4000) && (p.gewijzigd || '').slice(0, 10) === nu.slice(0, 10))) return
+      muteer((s) => ({ ...s, projecten: [...s.projecten, { id: uid('c'), soort: 'chat', bron, naam: t.replace(/\s+/g, ' ').slice(0, 80), url: null, gemaakt: nu, gewijzigd: nu, aantal: 1, prompts: [t.slice(0, 4000)], status: 'bezig', project: null, weg: false }] }))
+    },
   }), []) // eslint-disable-line
 
   const cloudActions = useMemo(() => ({
@@ -221,6 +241,8 @@ export function StoreProvider({ children }) {
   }), []) // eslint-disable-line
 
   const wacht = Object.keys(staat.meta.vuil).length
-  const waarde = useMemo(() => ({ data: staat.data, today, actions, cloud: { ...cloud, wacht }, cloudActions }), [staat, today, actions, cloud, wacht, cloudActions])
+  // Schermen zien projecten en AI-gesprekken als twee aparte lijsten.
+  const zicht = useMemo(() => ({ ...staat.data, projecten: staat.data.projecten.filter((p) => !isChat(p)), chats: staat.data.projecten.filter(isChat) }), [staat.data])
+  const waarde = useMemo(() => ({ data: zicht, today, actions, cloud: { ...cloud, wacht }, cloudActions }), [zicht, today, actions, cloud, wacht, cloudActions])
   return <Ctx.Provider value={waarde}>{children}</Ctx.Provider>
 }
