@@ -57,7 +57,14 @@
       "target": "dmg",
       "icon": "build/icon.png",
       "category": "public.app-category.productivity",
-      "artifactName": "Levi-HQ.dmg"
+      "artifactName": "Levi-HQ.dmg",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSDesktopFolderUsageDescription": "Levi HQ zoekt bestanden op je bureaublad vanuit de opdrachtbalk.",
+        "NSDocumentsFolderUsageDescription": "Levi HQ zoekt bestanden in Documenten vanuit de opdrachtbalk en leest je Obsidian-kluis.",
+        "NSDownloadsFolderUsageDescription": "Levi HQ zoekt bestanden in Downloads vanuit de opdrachtbalk."
+      }
     },
     "dmg": {
       "title": "Levi HQ"
